@@ -4,9 +4,9 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { submitConsultation, type FormState } from "@/app/contact/actions";
 import { Arrow, Check } from "./icons";
 import Link from "next/link";
-import { requestTypes, services } from "@/lib/site";
+import { preferredTimes, requestTypes, services } from "@/lib/site";
 
-const initial: FormState = { status: "idle", message: "", values: { name: "", email: "", phone: "", service: "", message: "" } };
+const initial: FormState = { status: "idle", message: "", values: { name: "", email: "", phone: "", service: "", preferredTime: "", message: "" } };
 const input = "mt-1.5 w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-muted/60 focus:border-brand-600";
 const label = "block text-sm font-semibold text-ink";
 
@@ -65,6 +65,14 @@ export function ContactForm({ defaultService }: { defaultService: string }) {
             {requestTypes.map((r) => <option key={r.slug} value={r.slug}>{r.title}</option>)}
           </optgroup>
         </select>
+      </div>
+
+      <div>
+        <label htmlFor="preferred_time" className={label}>Best time to reach you <span className="font-normal text-muted">(optional)</span></label>
+        <select id="preferred_time" name="preferred_time" defaultValue={v.preferredTime} className={input}>
+          {preferredTimes.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </select>
+        <p className="mt-1.5 text-sm text-muted">Tell us when works best and we will plan our outreach around it.</p>
       </div>
 
       <div>
