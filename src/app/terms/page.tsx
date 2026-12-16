@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/legal";
 import { business, company } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms of Use", description: "Terms for using the TS Management Growth LLC website." };
+export const metadata: Metadata = { title: "Terms of Use", description: "Terms for using the TS Management Growth website." };
 
 export default function Page() {
   return (

@@ -2,12 +2,16 @@
 // Prices approved by the owner. Legal wording awaits attorney review (see `legal` below).
 
 export const company = {
+  // Legal entity name. Used only where the registered entity must be named accurately
+  // (Privacy Notice, Terms of Use body text) — never for public-facing branding.
   name: "TS Management Growth LLC",
+  // Public brand name shown everywhere else on the site (header, footer, emails, meta tags).
+  brand: "TS Management Growth",
   short: "TS Management Growth",
   tagline: "Business Administration That Moves With Your Growth",
   serviceArea: "Serving clients in Florida. Services are provided digitally by phone, video and email.",
   scope:
-    "TS Management Growth LLC provides business administration and administrative support services. We do not provide legal advice, tax advice, accounting advice, or legal representation.",
+    "TS Management Growth provides business administration and administrative support services. We do not provide legal advice, tax advice, accounting advice, or legal representation.",
   // Set SITE_URL in Vercel to the real domain when it goes live (drives share-card and email image links).
   siteUrl: process.env.SITE_URL || "https://ts-management-growth.vercel.app",
   phone: null as string | null, // add when the new business number is ready
@@ -34,27 +38,22 @@ export const business = {
     "No refund once a filing has been submitted to a government agency. If work has not yet been submitted, 80% of fees paid are refundable; the remaining 20% covers the time, expertise and preparation already provided.",
   venue: "the state and federal courts located in Palm Beach County, Florida",
 };
-
 // Non-service reasons to contact us (shown in the contact form and validated server-side).
 export const requestTypes = [
   { slug: "international", title: "International client inquiry" },
   { slug: "privacy-request", title: "Privacy request" },
   { slug: "accessibility", title: "Accessibility help" },
 ] as const;
-
 export function requestTypeTitle(slug: string) {
   return requestTypes.find((r) => r.slug === slug)?.title;
 }
-
 export type GroupId = "formation" | "organization" | "ongoing" | "agent";
-
 export const groups: { id: GroupId; title: string; blurb: string }[] = [
   { id: "formation", title: "Formation and Filings", blurb: "Start a business and keep your filings on track." },
   { id: "organization", title: "Business Organization", blurb: "Records, files and research kept in order." },
   { id: "ongoing", title: "Ongoing Administration", blurb: "Steady support as your business grows." },
   { id: "agent", title: "Registered Agent Services", blurb: "Florida registered agent, opening soon." },
 ];
-
 export type Service = {
   slug: string;
   title: string;
@@ -68,8 +67,9 @@ export type Service = {
   unit?: string;
   cta: string;
   comingSoon?: boolean;
+  bundle?: boolean;
+  badge?: string;
 };
-
 export const services: Service[] = [
   {
     slug: "business-formation",
@@ -108,6 +108,47 @@ export const services: Service[] = [
     govFee: "The Florida LLC filing fee is $125 (filing plus registered agent designation), paid to the state.",
     from: 99,
     cta: "Request LLC filing help",
+  },
+  {
+    slug: "llc-essentials",
+    title: "LLC Business Essentials",
+    group: "formation",
+    summary: "LLC Filing, EIN Assistance and Business Document Organization bundled together for a new Florida LLC, at a lower combined price than buying them separately.",
+    audience: "New owners who want formation, EIN and organized records handled together in one package.",
+    includes: [
+      "Everything in LLC Filing Assistance",
+      "Everything in EIN Assistance",
+      "Everything in Business Document Organization",
+      "One point of contact for all three instead of three separate orders",
+    ],
+    notIncluded: ["This bundle already includes LLC Filing Assistance, EIN Assistance and Business Document Organization. Buy this instead of those three services separately."],
+    govFee: "The Florida LLC filing fee ($125) and any IRS fees are separate and paid directly, as with our individual services.",
+    from: 249,
+    cta: "Get the essentials bundle",
+    bundle: true,
+    badge: "Bundle · Save $58",
+  },
+  {
+    slug: "corporation-formation",
+    title: "Corporation Formation Assistance (C-Corp / S-Corp)",
+    group: "formation",
+    summary: "Administrative help filing Articles of Incorporation for a new Florida corporation, whether you plan to operate as a C-Corp or elect S-Corp tax treatment.",
+    audience: "Owners forming a corporation instead of an LLC.",
+    includes: [
+      "Navigating the Florida corporation filing system",
+      "Locating the appropriate Articles of Incorporation form",
+      "Entering client-provided information",
+      "Administrative filing assistance",
+      "Filing-status tracking",
+      "Confirmation organization",
+      "Formation document organization",
+    ],
+    notIncluded: [
+      "A C-Corp and an S-Corp are formed the same way at the state level — S-Corp status is a separate federal tax election (IRS Form 2553) made after formation. That election is a tax matter outside our administrative scope; consult a CPA for that step.",
+    ],
+    govFee: "Florida's standard corporation filing fee is $70 ($35 filing plus $35 registered agent designation), paid to the state.",
+    from: 129,
+    cta: "Request corporation filing help",
   },
   {
     slug: "ein-assistance",
@@ -302,18 +343,15 @@ export const services: Service[] = [
     comingSoon: true,
   },
 ];
-
 export const getService = (slug: string) => services.find((s) => s.slug === slug);
 export const priceLabel = (s: Service) =>
   s.from === null ? "Pricing coming soon" : `From $${s.from}${s.unit ? ` ${s.unit}` : ""}`;
-
 export const paths: { id: string; label: string; hint: string; icon: "spark" | "building" | "shield" | "repeat"; slugs: string[] }[] = [
-  { id: "starting", label: "I'm starting a business", hint: "Formation, LLC, EIN and more", icon: "spark", slugs: ["business-formation", "llc-filing", "ein-assistance"] },
+  { id: "starting", label: "I'm starting a business", hint: "Formation, LLC, EIN and more", icon: "spark", slugs: ["llc-essentials", "business-formation", "llc-filing", "corporation-formation", "ein-assistance"] },
   { id: "running", label: "I already run a business", hint: "Filings, registrations and records", icon: "building", slugs: ["annual-reports", "business-registration", "document-organization"] },
   { id: "agent", label: "I need a registered agent", hint: "Florida registered agent", icon: "shield", slugs: ["registered-agent"] },
   { id: "support", label: "I want ongoing help", hint: "Steady administrative support", icon: "repeat", slugs: ["ongoing-support", "administrative-support", "administrative-organization"] },
 ];
-
 export const processSteps = [
   { title: "Understand your need", text: "Tell us what you are trying to get done." },
   { title: "Confirm the scope", text: "We agree exactly what we will and will not do." },
@@ -321,7 +359,6 @@ export const processSteps = [
   { title: "We complete and organize", text: "We handle the tasks and keep your records tidy." },
   { title: "Maintain as agreed", text: "Ongoing support only if you choose it." },
 ];
-
 export const faqs = [
   {
     q: "Are you a law firm or accounting firm?",

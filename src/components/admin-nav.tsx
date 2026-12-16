@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { signOut } from "@/app/admin/actions";
+import { LogoMark } from "./logo";
 
 export function AdminNav() {
   return (
     <div className="border-b border-line bg-navy-900 text-white">
       <div className="container-x flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
-        <strong className="text-base">Admin portal</strong>
+        <span className="flex items-center gap-3">
+          <LogoMark light />
+          <strong className="text-base font-semibold text-white/70">Admin portal</strong>
+        </span>
         <nav aria-label="Admin" className="flex flex-wrap gap-x-5 gap-y-1">
           <Link href="/admin" className="hover:underline">Dashboard</Link>
           <Link href="/admin/customers/new" className="hover:underline">New customer</Link>

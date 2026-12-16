@@ -32,7 +32,7 @@ export function Footer() {
         </p>
 
         <div className="mt-8 flex flex-col gap-4 border-t border-white/10 pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {company.name}. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {company.brand}. All rights reserved.</p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             <li><Link href="/privacy" className="hover:text-white">Privacy Notice</Link></li>
             <li><Link href="/terms" className="hover:text-white">Terms of Use</Link></li>

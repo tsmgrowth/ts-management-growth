@@ -19,6 +19,7 @@ export default function ServicesPage() {
               {services.filter((s) => s.group === g.id).map((s) => (
                 <li key={s.slug}>
                   <Link href={`/services/${s.slug}`} className="card group flex h-full flex-col transition hover:-translate-y-1 hover:border-brand-600">
+                    {s.badge && <span className="mb-2 inline-flex w-fit items-center rounded-full border border-gold/50 bg-gold/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-gold-dark">{s.badge}</span>}
                     <span className="text-lg font-semibold">{s.title}</span>
                     <span className="mt-2 flex-1 text-sm leading-relaxed text-muted">{s.summary}</span>
                     <span className="mt-4 flex items-center justify-between text-sm font-semibold text-brand-700">
