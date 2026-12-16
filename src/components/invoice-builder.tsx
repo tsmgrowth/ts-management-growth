@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createInvoice, type ActionState } from "@/app/admin/actions";
 import { inputCls, labelCls } from "./ui";
@@ -8,13 +9,34 @@ import { toCents, usd } from "@/lib/money";
 
 type Row = { key: number; description: string; price: string; qty: number; optional: boolean; recurring: boolean; service_slug?: string };
 export type CatalogItem = { slug: string; title: string; price: number; recurring: boolean };
+export type InitialRow = { description: string; price: string; qty: number; optional: boolean; recurring: boolean; service_slug?: string | null };
 const init: ActionState = { error: "" };
 let n = 0;
 
-export function InvoiceBuilder({ customerId, catalog }: { customerId: string; catalog: CatalogItem[] }) {
-  const [state, action, pending] = useActionState(createInvoice, init);
-  const [rows, setRows] = useState<Row[]>([]);
+type Act = (prev: ActionState, fd: FormData) => Promise<ActionState>;
+
+export function InvoiceBuilder({
+  customerId,
+  catalog,
+  action = createInvoice,
+  initialRows,
+  initialMemo = "",
+  initialDueDate = "",
+  cancelHref,
+}: {
+  customerId: string;
+  catalog: CatalogItem[];
+  action?: Act;
+  initialRows?: InitialRow[];
+  initialMemo?: string;
+  initialDueDate?: string;
+  /** When set, this is an edit of an existing invoice: shows "Save changes" and a cancel link instead of send/draft buttons. */
+  cancelHref?: string;
+}) {
+  const [state, formAction, pending] = useActionState(action, init);
+  const [rows, setRows] = useState<Row[]>(() => (initialRows ?? []).map((r) => ({ key: ++n, description: r.description, price: r.price, qty: r.qty, optional: r.optional, recurring: r.recurring, service_slug: r.service_slug ?? undefined })));
   const [pick, setPick] = useState("");
+  const editing = !!cancelHref;
 
   const add = (r: Partial<Row>) => setRows((x) => [...x, { key: ++n, description: "", price: "", qty: 1, optional: false, recurring: false, ...r }]);
   const set = (key: number, patch: Partial<Row>) => setRows((x) => x.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -25,7 +47,7 @@ export function InvoiceBuilder({ customerId, catalog }: { customerId: string; ca
   const optional = sum((r) => r.optional);
 
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form action={formAction} className="space-y-6" noValidate>
       <input type="hidden" name="customer_id" value={customerId} />
       <input type="hidden" name="payload" value={payload} />
       <Msg text={state.error} />
@@ -65,13 +87,22 @@ export function InvoiceBuilder({ customerId, catalog }: { customerId: string; ca
       </div>
 
       <div className="card space-y-4">
-        <div><label htmlFor="memo" className={labelCls}>Note to customer (optional)</label><textarea id="memo" name="memo" rows={3} className={inputCls} /></div>
-        <div className="max-w-xs"><label htmlFor="due_date" className={labelCls}>Due date (optional)</label><input id="due_date" name="due_date" type="date" className={inputCls} /></div>
+        <div><label htmlFor="memo" className={labelCls}>Note to customer (optional)</label><textarea id="memo" name="memo" rows={3} defaultValue={initialMemo} className={inputCls} /></div>
+        <div className="max-w-xs"><label htmlFor="due_date" className={labelCls}>Due date (optional)</label><input id="due_date" name="due_date" type="date" defaultValue={initialDueDate} className={inputCls} /></div>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <button name="send" value="1" disabled={pending} className="btn btn-primary">{pending ? "Working..." : "Save and email to customer"}</button>
-        <button name="send" value="0" disabled={pending} className="btn btn-ghost">Save as draft</button>
+      <div className="flex flex-wrap items-center gap-3">
+        {editing ? (
+          <>
+            <button disabled={pending} className="btn btn-primary">{pending ? "Saving..." : "Save changes"}</button>
+            <Link href={cancelHref} className="btn btn-ghost">Cancel</Link>
+          </>
+        ) : (
+          <>
+            <button name="send" value="1" disabled={pending} className="btn btn-primary">{pending ? "Working..." : "Save and email to customer"}</button>
+            <button name="send" value="0" disabled={pending} className="btn btn-ghost">Save as draft</button>
+          </>
+        )}
       </div>
     </form>
   );

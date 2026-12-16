@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHero, Section } from "@/components/page-shell";
 import { AdminNav } from "@/components/admin-nav";
@@ -11,10 +12,10 @@ import { requireAdmin } from "@/lib/session";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Invoice" };
 
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mailerr?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mailerr?: string; updated?: string; reset?: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const { mailerr } = await searchParams;
+  const { mailerr, updated, reset } = await searchParams;
   const f = await loadById(id);
   if (!f) notFound();
   const { invoice: inv, customer, items } = f;
@@ -22,14 +23,21 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const chosen = inv.selections !== null;
   const t = totals(items, chosen ? yes : new Set(items.map((i) => i.id)));
   const editable = inv.status === "draft" || inv.status === "sent";
+  const isOverdue = inv.status === "sent" && !!inv.due_date && inv.due_date < new Date().toISOString().slice(0, 10);
 
   return (
     <>
       <AdminNav />
-      <PageHero crumbs={[{ label: "Admin", href: "/admin" }, { label: customer.name, href: `/admin/customers/${customer.id}` }, { label: invoiceLabel(inv.number) }]} title={`${invoiceLabel(inv.number)} · ${inv.status}`} lead={`${customer.name} · ${customer.email}`} />
-      {mailerr && (
+      <PageHero crumbs={[{ label: "Admin", href: "/admin" }, { label: customer.name, href: `/admin/customers/${customer.id}` }, { label: invoiceLabel(inv.number) }]} title={`${invoiceLabel(inv.number)} · ${inv.status}${isOverdue ? " · overdue" : ""}`} lead={`${customer.name} · ${customer.email}`} />
+      {(mailerr || updated) && (
         <Section className="!pb-0 !pt-8">
-          <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-900">{decodeURIComponent(mailerr)}</p>
+          {mailerr && <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-900">{decodeURIComponent(mailerr)}</p>}
+          {updated && (
+            <p role="status" className="mt-4 rounded-2xl border border-line bg-mist p-4 text-sm font-medium text-ink">
+              Changes saved.{inv.status === "sent" && " Resend the invoice below so the customer sees the updated breakdown."}
+              {reset && " The customer's previous yes/no choices were cleared since the line items changed \u2014 they will choose again when they open the pay link."}
+            </p>
+          )}
         </Section>
       )}
       <Section className="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
@@ -70,6 +78,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <h2 className="text-xl font-semibold">Send</h2>
               <ActionButton action={sendInvoice.bind(null, id)} label={inv.status === "draft" ? "Email invoice to customer" : "Resend email"} className="btn btn-primary" />
               {inv.status === "sent" && <div><p className="mb-2 text-sm text-muted">Pay link (you can also send it yourself):</p><CopyLink url={payUrl(inv.token)} /></div>}
+              <Link href={`/admin/invoices/${id}/edit`} className="inline-block text-sm font-semibold text-brand-700 underline">Edit line items, note or due date</Link>
             </div>
           )}
 

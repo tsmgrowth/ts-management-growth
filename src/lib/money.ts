@@ -8,6 +8,7 @@ export type Item = {
   optional: boolean; // customer chooses yes or no
   recurring: boolean; // billed every month
   position?: number;
+  service_slug?: string | null; // the catalog service this line came from, if any
 };
 
 export const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
