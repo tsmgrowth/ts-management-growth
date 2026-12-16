@@ -1,7 +1,16 @@
 import Link from "next/link";
 import { PathFinder } from "@/components/path-finder";
 import { Arrow, Check, Clock, Folder, Shield, Star, Target } from "@/components/icons";
-import { company, faqs, groups, processSteps, services } from "@/lib/site";
+import { company, faqs, getService, groups, priceLabel, processSteps, services } from "@/lib/site";
+
+const quickStart = [
+  { title: "Tell us what you need", text: "A short form. No account, no jargon." },
+  { title: "We confirm scope and price", text: "You see exactly what's included and what it costs before anything starts." },
+  { title: "You approve, we handle it", text: "Pay online, track progress, and get your documents organized for you." },
+];
+const priceStrip = ["llc-essentials", "llc-filing", "ein-assistance", "corporation-formation"]
+  .map((slug) => getService(slug))
+  .filter((s): s is NonNullable<typeof s> => !!s);
 
 const values = [
   { icon: Star, title: "Professional", text: "Business services delivered with professionalism and attention to detail." },
@@ -19,24 +28,48 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-brand-600/15 blur-3xl" />
         <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
           <div>
-            <span className="eyebrow"><span className="h-2 w-2 rounded-full bg-sky" /> Business administration for Florida</span>
+            <span className="eyebrow"><span className="h-2 w-2 rounded-full bg-sky" /> Florida LLC Formation &amp; Business Administration</span>
             <h1 className="mt-6 text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl">
-              Business administration that <span className="bg-gradient-to-r from-brand-600 to-sky bg-clip-text text-transparent">moves with your growth.</span>
+              Starting an LLC? <span className="bg-gradient-to-r from-brand-600 to-sky bg-clip-text text-transparent">We handle the paperwork.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-              We handle the filings, paperwork and organization, so you can focus on running your business.
+              Formation, EIN, annual reports and ongoing admin — handled for you, with transparent pricing and nothing done until you approve it.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a href="#path" className="btn btn-primary">Find my path <Arrow className="h-5 w-5" /></a>
-              <Link href="/contact" className="btn btn-ghost">Request a Consultation</Link>
+              <Link href="/services/llc-filing" className="btn btn-primary">Start My LLC — From $99 <Arrow className="h-5 w-5" /></Link>
+              <Link href="/contact" className="btn btn-ghost">Talk to Us First</Link>
             </div>
             <ul className="mt-8 space-y-2.5 text-[0.95rem] text-ink">
               {["You make the decisions. We handle the administrative process.", "Administrative support only, not legal, tax or accounting advice."].map((t) => (
                 <li key={t} className="flex items-start gap-2.5"><Check className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />{t}</li>
               ))}
             </ul>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-ink">
+              {priceStrip.map((s, i) => (
+                <span key={s.slug} className="flex items-center gap-x-5">
+                  {i > 0 && <span aria-hidden="true" className="text-silver">·</span>}
+                  <Link href={`/services/${s.slug}`} className="hover:text-brand-700">
+                    <span className="font-normal text-muted">{s.title.replace(" Assistance", "").replace(" (C-Corp / S-Corp)", "")}</span> {priceLabel(s).toLowerCase()}
+                  </Link>
+                </span>
+              ))}
+            </div>
           </div>
           <PathFinder />
+        </div>
+
+        <div className="container-x pb-12 sm:pb-16 lg:pb-20">
+          <div className="rounded-[1.75rem] bg-navy-900 p-7 text-white sm:p-9">
+            <div className="grid gap-6 sm:grid-cols-3">
+              {quickStart.map((s, i) => (
+                <div key={s.title}>
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#2b6cf0] to-brand-700 text-sm font-bold">{i + 1}</span>
+                  <p className="mt-3 font-semibold">{s.title}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-white/70">{s.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 

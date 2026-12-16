@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/legal";
 import { business, company } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy Notice", description: "How TS Management Growth LLC collects, uses and protects information submitted through this website." };
+export const metadata: Metadata = { title: "Privacy Notice", description: "How TS Management Growth collects, uses and protects information submitted through this website." };
 
 export default function Page() {
   return (

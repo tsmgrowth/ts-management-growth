@@ -10,12 +10,14 @@ export type Lead = {
   receivedAt: Date;
 };
 
-// Change to the real domain once it is live. The logo image is served from /public/logo-mark.jpg.
+// Change to the real domain once it is live. The brand mark in the email header below is pure
+// text/CSS (no logo image file), so it never needs a separate asset to stay in sync.
 export const SITE = process.env.SITE_URL || "https://ts-management-growth.vercel.app";
 
 export const C = {
   ink: "#0b1b3b", muted: "#4a5877", n950: "#050f26", n900: "#0a1f4d", b600: "#1f5fe0", b700: "#1449c9",
   sky: "#0089d7", glow: "#38bdf8", mist: "#f5f8fc", line: "#e3e8f0", silver: "#c9d1de",
+  gold: "#c9a24b", goldLight: "#eccd82",
 };
 export const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
@@ -46,10 +48,14 @@ export function shell(opts: { preheader: string; hero: string; body: string; foo
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.n950};font-size:1px;line-height:1px;">${esc(opts.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.n950}" style="background:${C.n950};"><tr><td align="center" style="padding:28px 12px 36px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
-  <tr><td style="padding:0 6px 18px;">
+  <tr><td style="padding:0 6px 20px;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td style="vertical-align:middle;"><img src="${SITE}/logo-mark.jpg" width="46" height="46" alt="" style="display:block;border:0;border-radius:12px;"></td>
-      <td style="vertical-align:middle;padding-left:12px;font:600 18px ${FONT};color:#ffffff;line-height:1.1;">TS Management Growth<br><span style="font:500 10px ${FONT};letter-spacing:0.3em;color:${C.silver};">LLC</span></td>
+      <td style="vertical-align:baseline;font:700 28px Georgia,'Times New Roman',serif;letter-spacing:-0.03em;color:#ffffff;">TS<span style="color:${C.gold};">M</span></td>
+      <td style="vertical-align:middle;padding:0 14px;"><div style="width:1px;height:22px;background:${C.gold};"></div></td>
+      <td style="vertical-align:middle;">
+        <div style="font:italic 700 17px Georgia,'Times New Roman',serif;color:#ffffff;line-height:1.1;">Growth</div>
+        <div style="margin-top:3px;font:600 9px ${FONT};letter-spacing:0.22em;text-transform:uppercase;color:${C.goldLight};">Business Administrative Support</div>
+      </td>
     </tr></table>
   </td></tr>
   <tr><td style="border-radius:26px;overflow:hidden;background:#ffffff;">
@@ -60,7 +66,7 @@ export function shell(opts: { preheader: string; hero: string; body: string; foo
   </td></tr>
   <tr><td style="padding:22px 10px 0;font:400 12px/1.6 ${FONT};color:${C.silver};text-align:center;">
     ${opts.footNote}<br>
-    TS Management Growth LLC provides business administration and administrative support services. We do not provide legal, tax or accounting advice.
+    TS Management Growth provides business administration and administrative support services. We do not provide legal, tax or accounting advice.
   </td></tr>
 </table>
 </td></tr></table>

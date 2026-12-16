@@ -68,6 +68,7 @@ export default async function ServicePage({ params }: Props) {
         <aside className="lg:sticky lg:top-28 lg:self-start">
           <div className="card">
             <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">{group.title}</p>
+            {s.badge && <span className="mt-3 inline-flex w-fit items-center rounded-full border border-gold/50 bg-gold/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-gold-dark">{s.badge}</span>}
             <p className="mt-3 text-3xl font-semibold tracking-tight">{priceLabel(s)}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">Final pricing depends on your scope. {s.govFee ?? "Government and third-party fees, if any, are separate."}</p>
             <p className="mt-2 text-sm text-muted">Availability: Florida.</p>

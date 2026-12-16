@@ -13,7 +13,12 @@
   --color-mist: #f5f8fc;
   --color-line: #e3e8f0;
   --color-silver: #c9d1de;
+  --color-gold: #c9a24b;
+  --color-gold-light: #eccd82;
+  --color-gold-dark: #8a6a24;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mark: var(--font-cinzel), serif;
+  --font-script: var(--font-playfair), serif;
 }
 
 html {
@@ -58,6 +63,31 @@ body {
   .container-x {
     @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
   }
+  .rule-gold {
+    @apply h-px w-full;
+    background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+  }
+}
+
+/* The brand mark: TS and M rendered as one engraved monogram, M picked out in a gold gradient. */
+.brandmark {
+  font-family: var(--font-mark);
+  font-weight: 700;
+  letter-spacing: -0.09em;
+  line-height: 1;
+}
+.brandmark .m {
+  margin-left: -0.14em;
+  background-image: linear-gradient(160deg, var(--color-gold-light) 0%, var(--color-gold) 45%, var(--color-gold-dark) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.brandword {
+  font-family: var(--font-script);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 @keyframes rise {
