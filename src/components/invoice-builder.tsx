@@ -10,6 +10,7 @@ import { toCents, usd } from "@/lib/money";
 type Row = { key: number; description: string; price: string; qty: number; optional: boolean; recurring: boolean; service_slug?: string };
 export type CatalogItem = { slug: string; title: string; price: number; recurring: boolean };
 export type InitialRow = { description: string; price: string; qty: number; optional: boolean; recurring: boolean; service_slug?: string | null };
+export type StateFeeItem = { label: string; amountCents: number };
 const init: ActionState = { error: "" };
 let n = 0;
 
@@ -18,6 +19,7 @@ type Act = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 export function InvoiceBuilder({
   customerId,
   catalog,
+  stateFees = [],
   action = createInvoice,
   initialRows,
   initialMemo = "",
@@ -26,6 +28,9 @@ export function InvoiceBuilder({
 }: {
   customerId: string;
   catalog: CatalogItem[];
+  /** Real, sourced Florida state fees (see src/lib/entity-fees.ts) an admin can add with one click
+   * instead of retyping a government fee from memory. */
+  stateFees?: StateFeeItem[];
   action?: Act;
   initialRows?: InitialRow[];
   initialMemo?: string;
@@ -36,6 +41,7 @@ export function InvoiceBuilder({
   const [state, formAction, pending] = useActionState(action, init);
   const [rows, setRows] = useState<Row[]>(() => (initialRows ?? []).map((r) => ({ key: ++n, description: r.description, price: r.price, qty: r.qty, optional: r.optional, recurring: r.recurring, service_slug: r.service_slug ?? undefined })));
   const [pick, setPick] = useState("");
+  const [feePick, setFeePick] = useState("");
   const editing = !!cancelHref;
 
   const add = (r: Partial<Row>) => setRows((x) => [...x, { key: ++n, description: "", price: "", qty: 1, optional: false, recurring: false, ...r }]);
@@ -65,6 +71,19 @@ export function InvoiceBuilder({
           <button type="button" className="btn btn-ghost" onClick={() => { const c = catalog.find((x) => x.slug === pick); if (c) { add({ description: c.title, price: String(c.price), recurring: c.recurring, service_slug: c.slug }); setPick(""); } }}>Add</button>
           <button type="button" className="btn btn-ghost" onClick={() => add({})}>Add custom line</button>
         </div>
+
+        {stateFees.length > 0 && (
+          <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-mist/60 p-3">
+            <div className="min-w-56 flex-1">
+              <label htmlFor="feepick" className={labelCls}>Add a Florida state fee (exact, sourced — never retype from memory)</label>
+              <select id="feepick" value={feePick} onChange={(e) => setFeePick(e.target.value)} className={inputCls}>
+                <option value="">Choose a state fee</option>
+                {stateFees.map((f) => <option key={f.label} value={f.label}>{f.label} ({usd(f.amountCents)})</option>)}
+              </select>
+            </div>
+            <button type="button" className="btn btn-ghost" onClick={() => { const f = stateFees.find((x) => x.label === feePick); if (f) { add({ description: f.label, price: (f.amountCents / 100).toFixed(2) }); setFeePick(""); } }}>Add fee</button>
+          </div>
+        )}
 
         {rows.length === 0 && <p className="text-muted">No items yet. Add a service or a custom line.</p>}
         <ul className="space-y-4">

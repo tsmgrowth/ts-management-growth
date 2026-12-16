@@ -5,6 +5,7 @@ import { InvoiceBuilder, type CatalogItem } from "@/components/invoice-builder";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { services } from "@/lib/site";
+import { stateFeeLineItems } from "@/lib/entity-fees";
 import type { Customer } from "@/lib/invoices";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         <>
           <AdminNav />
           <PageHero crumbs={[{ label: "Admin", href: "/admin" }, { label: c.name, href: `/admin/customers/${c.id}` }, { label: "New invoice" }]} title={`New invoice for ${c.name}`} lead="Prices come from your service list and you can change any of them. Government fees are not included unless you add them as a line." />
-          <Section><div className="mx-auto max-w-3xl"><InvoiceBuilder customerId={c.id} catalog={catalog} /></div></Section>
+          <Section><div className="mx-auto max-w-3xl"><InvoiceBuilder customerId={c.id} catalog={catalog} stateFees={stateFeeLineItems} /></div></Section>
         </>
       );
     }

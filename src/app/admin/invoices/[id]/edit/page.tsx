@@ -6,6 +6,7 @@ import { updateInvoice } from "@/app/admin/actions";
 import { loadById, invoiceLabel } from "@/lib/invoices";
 import { requireAdmin } from "@/lib/session";
 import { services } from "@/lib/site";
+import { stateFeeLineItems } from "@/lib/entity-fees";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit invoice" };
@@ -41,6 +42,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <InvoiceBuilder
             customerId={customer.id}
             catalog={catalog}
+            stateFees={stateFeeLineItems}
             action={updateInvoice.bind(null, id)}
             initialRows={initialRows}
             initialMemo={invoice.memo ?? ""}

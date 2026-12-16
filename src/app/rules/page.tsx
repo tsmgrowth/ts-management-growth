@@ -3,6 +3,8 @@ import Link from "next/link";
 import { PageHero, Section } from "@/components/page-shell";
 import { DraftBanner } from "@/components/legal";
 import { fees, rulesVerified, src, timeline } from "@/lib/rules";
+import { ancillaryFees, annualReportFees, feesVerified, feeSrc, formationFees } from "@/lib/entity-fees";
+import { usd } from "@/lib/money";
 
 export const metadata: Metadata = {
   title: "Rules and Deadlines, 2021 to 2027",
@@ -69,6 +71,48 @@ export default function Page() {
           </div>
           <p className="mt-3 text-sm">
             Sources: <a href={src.fees.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">{src.fees.label}<span className="sr-only"> (opens in a new tab)</span></a> and <a href={src.annual.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">{src.annual.label}<span className="sr-only"> (opens in a new tab)</span></a>.
+          </p>
+
+          <h2 className="mt-14 text-2xl font-semibold tracking-tight">Florida corporation fees</h2>
+          <p className="mt-2 text-muted">
+            For a C-Corp or an S-Corp. Florida does not have a separate state filing for an S-Corp &mdash; both are the same Florida Profit Corporation filing with the Division of Corporations; &ldquo;S-Corp&rdquo; is a federal IRS tax election (Form 2553) made after formation, with no additional state filing fee of its own.
+          </p>
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-line">
+            <table className="w-full text-left text-[0.98rem]">
+              <caption className="sr-only">Florida Division of Corporations corporate fees</caption>
+              <thead className="bg-mist text-sm text-ink">
+                <tr><th scope="col" className="px-4 py-3 font-semibold">Item</th><th scope="col" className="px-4 py-3 font-semibold">Fee</th><th scope="col" className="px-4 py-3 font-semibold">Note</th></tr>
+              </thead>
+              <tbody>
+                {formationFees.corporation.map((f) => (
+                  <tr key={f.item} className="border-t border-line">
+                    <th scope="row" className="px-4 py-3 font-medium text-ink">{f.item}</th>
+                    <td className="px-4 py-3 text-ink">{usd(f.amountCents)}</td>
+                    <td className="px-4 py-3 text-muted">{f.note ?? ""}</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-line">
+                  <th scope="row" className="px-4 py-3 font-medium text-ink">Annual report (filed Jan. 1 to May 1)</th>
+                  <td className="px-4 py-3 text-ink">{usd(annualReportFees.corporation.onTimeCents)}</td>
+                  <td className="px-4 py-3 text-muted"></td>
+                </tr>
+                <tr className="border-t border-line">
+                  <th scope="row" className="px-4 py-3 font-medium text-ink">Annual report received after May 1</th>
+                  <td className="px-4 py-3 text-ink">{usd(annualReportFees.corporation.lateCents)}</td>
+                  <td className="px-4 py-3 text-muted">includes a $400 late fee</td>
+                </tr>
+                {ancillaryFees.corporation.map((f) => (
+                  <tr key={f.item} className="border-t border-line">
+                    <th scope="row" className="px-4 py-3 font-medium text-ink">{f.item}</th>
+                    <td className="px-4 py-3 text-ink">{usd(f.amountCents)}</td>
+                    <td className="px-4 py-3 text-muted">{f.note ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-sm">
+            Sources: <a href={feeSrc.corp.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">{feeSrc.corp.label}<span className="sr-only"> (opens in a new tab)</span></a> and <a href={feeSrc.annual.href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">{feeSrc.annual.label}<span className="sr-only"> (opens in a new tab)</span></a>. Checked {feesVerified}.
           </p>
 
           <div className="card mt-14">
