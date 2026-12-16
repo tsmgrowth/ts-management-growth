@@ -35,7 +35,7 @@ export const business = {
   publicEmail: null as string | null,
   retentionPeriod: "1 year from your last request or the end of our engagement, whichever is later",
   refundTerms:
-    "No refund once a filing has been submitted to a government agency. If work has not yet been submitted, 80% of fees paid are refundable; the remaining 20% covers the time, expertise and preparation already provided.",
+    "No refund once a filing has been submitted to a government agency. If work has not yet been submitted, 80% of fees paid are refundable; the remaining 20% covers the time, expertise and preparation already provided. Monthly services (such as registered agent or ongoing support) renew automatically each month until cancelled; you may cancel at any time and will not be charged for the following month.",
   venue: "the state and federal courts located in Palm Beach County, Florida",
 };
 // Non-service reasons to contact us (shown in the contact form and validated server-side).
