@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { endSession, newToken, requireAdmin } from "@/lib/session";
 import { loadById } from "@/lib/invoices";
+import { isLeadStatus } from "@/lib/leads";
 import { sendMail } from "@/lib/mail";
 import { invoiceEmail, paidOwnerEmail } from "@/lib/invoice-email";
 import { toCents } from "@/lib/money";
@@ -35,9 +36,25 @@ export async function createCustomer(_p: ActionState, fd: FormData): Promise<Act
   const c = customerFields(fd);
   if (c.name.length < 2) return { error: "Enter the customer's name." };
   if (!EMAIL.test(c.email)) return { error: "Enter a valid email address." };
+  const leadId = t(fd.get("lead_id"), 60);
+  const { data: dupe } = await db().from("customers").select("id,name").eq("email", c.email).maybeSingle();
+  if (dupe) return { error: `${dupe.name} already has this email address. Open that customer's page to add an invoice instead of creating a duplicate.` };
   const { data, error } = await db().from("customers").insert(c).select("id").single();
   if (error || !data) return { error: "Could not save the customer." };
+  if (leadId && /^[0-9a-f-]{36}$/i.test(leadId)) {
+    await db().from("consultation_requests").update({ status: "converted", converted_customer_id: data.id }).eq("id", leadId);
+  }
   redirect(`/admin/customers/${data.id}`);
+}
+
+/** Move a lead between New, Contacted, Converted and Archived. */
+export async function setLeadStatus(id: string, status: string): Promise<ActionState> {
+  await requireAdmin();
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !isLeadStatus(status)) return { error: "Could not update this lead." };
+  const { error } = await db().from("consultation_requests").update({ status }).eq("id", id);
+  if (error) return { error: "Could not update this lead." };
+  revalidatePath("/admin/leads");
+  return { error: "" };
 }
 
 export async function updateCustomer(id: string, _p: ActionState, fd: FormData): Promise<ActionState> {
@@ -52,11 +69,10 @@ export async function updateCustomer(id: string, _p: ActionState, fd: FormData):
 }
 
 type Row = { description: string; price: string; qty: number; optional: boolean; recurring: boolean; service_slug?: string };
+type ParsedItem = { position: number; description: string; unit_cents: number; qty: number; optional: boolean; recurring: boolean; service_slug: string | null };
 
-export async function createInvoice(_p: ActionState, fd: FormData): Promise<ActionState> {
-  await requireAdmin();
-  const customerId = t(fd.get("customer_id"), 60);
-  const send = fd.get("send") === "1";
+/** Shared validation for both creating and editing an invoice's line items. */
+function parseRows(fd: FormData): { items: ParsedItem[] } | { error: string } {
   let rows: Row[];
   try {
     rows = JSON.parse(String(fd.get("payload") ?? "[]"));
@@ -65,7 +81,7 @@ export async function createInvoice(_p: ActionState, fd: FormData): Promise<Acti
   }
   if (!Array.isArray(rows) || rows.length === 0 || rows.length > 40) return { error: "Add at least one line item." };
 
-  const items = [];
+  const items: ParsedItem[] = [];
   for (const [i, r] of rows.entries()) {
     const cents = toCents(String(r.price ?? ""));
     const qty = Math.floor(Number(r.qty));
@@ -77,6 +93,16 @@ export async function createInvoice(_p: ActionState, fd: FormData): Promise<Acti
   }
   if (items.every((x) => x.optional)) return { error: "At least one item must be required (not optional)." };
   if (items.every((x) => x.unit_cents * x.qty === 0)) return { error: "The invoice total cannot be zero." };
+  return { items };
+}
+
+export async function createInvoice(_p: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const customerId = t(fd.get("customer_id"), 60);
+  const send = fd.get("send") === "1";
+  const parsed = parseRows(fd);
+  if ("error" in parsed) return { error: parsed.error };
+  const { items } = parsed;
 
   const d = db();
   const { data: cust } = await d.from("customers").select("id").eq("id", customerId).maybeSingle();
@@ -96,6 +122,38 @@ export async function createInvoice(_p: ActionState, fd: FormData): Promise<Acti
   }
   const mailMsg = send ? await deliver(inv.id) : "";
   redirect(`/admin/invoices/${inv.id}${mailMsg ? `?mailerr=${encodeURIComponent(mailMsg)}` : ""}`);
+}
+
+/** Replace a draft or sent invoice's line items, memo and due date. Keeps the same number, token and pay link. */
+export async function updateInvoice(id: string, _p: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const d = db();
+  const { data: invRow } = await d.from("invoices").select("status, selections").eq("id", id).maybeSingle();
+  if (!invRow || !(invRow.status === "draft" || invRow.status === "sent")) return { error: "This invoice can no longer be edited." };
+
+  const parsed = parseRows(fd);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const hadSelections = invRow.selections !== null;
+  const due = t(fd.get("due_date"), 10);
+  const { error: e1 } = await d
+    .from("invoices")
+    .update({
+      memo: t(fd.get("memo"), 2000) || null,
+      due_date: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+      // The customer's prior yes/no choices referenced the old line items, so they no longer apply.
+      ...(hadSelections ? { selections: null, chosen_method: null } : {}),
+    })
+    .eq("id", id);
+  if (e1) return { error: "Could not save changes." };
+
+  const { error: eDel } = await d.from("invoice_items").delete().eq("invoice_id", id);
+  if (eDel) return { error: "Could not update the line items." };
+  const { error: eIns } = await d.from("invoice_items").insert(parsed.items.map((x) => ({ ...x, invoice_id: id })));
+  if (eIns) return { error: "Could not save the line items." };
+
+  revalidatePath(`/admin/invoices/${id}`);
+  redirect(`/admin/invoices/${id}?updated=1${hadSelections ? "&reset=1" : ""}`);
 }
 
 async function deliver(id: string): Promise<string> {
