@@ -20,6 +20,7 @@ export async function AdminNav() {
           </Link>
           <Link href="/admin/customers" className="hover:underline">Customers</Link>
           <Link href="/admin/invoices" className="hover:underline">Invoices</Link>
+          <Link href="/admin/payroll" className="hover:underline">Payroll</Link>
           <Link href="/admin/customers/new" className="hover:underline">New customer</Link>
           <Link href="/admin/invoices/new" className="hover:underline">New invoice</Link>
         </nav>
