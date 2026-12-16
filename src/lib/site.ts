@@ -47,6 +47,16 @@ export const requestTypes = [
 export function requestTypeTitle(slug: string) {
   return requestTypes.find((r) => r.slug === slug)?.title;
 }
+// Best time to reach a consultation requester, shown on the contact form and in the owner's lead email.
+export const preferredTimes = [
+  { value: "", label: "No preference" },
+  { value: "morning", label: "Morning (9am\u2013noon ET)" },
+  { value: "afternoon", label: "Afternoon (noon\u20135pm ET)" },
+  { value: "evening", label: "Evening (5\u20138pm ET)" },
+] as const;
+export function preferredTimeLabel(value: string) {
+  return preferredTimes.find((p) => p.value === value)?.label || "No preference";
+}
 export type GroupId = "formation" | "organization" | "ongoing" | "agent";
 export const groups: { id: GroupId; title: string; blurb: string }[] = [
   { id: "formation", title: "Formation and Filings", blurb: "Start a business and keep your filings on track." },

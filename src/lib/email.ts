@@ -6,6 +6,7 @@ export type Lead = {
   email: string;
   phone: string;
   serviceTitle: string;
+  preferredTime: string;
   message: string;
   receivedAt: Date;
 };
@@ -101,6 +102,7 @@ export function ownerEmail(l: Lead) {
       <td style="vertical-align:middle;padding-left:6px;">
         <div style="font:800 24px/1.2 ${FONT};color:${C.n900};">${esc(l.name)}</div>
         <div style="margin-top:4px;font:400 15px/1.5 ${FONT};"><a href="mailto:${esc(l.email)}" style="color:${C.b700};text-decoration:none;font-weight:600;">${esc(l.email)}</a>${l.phone ? ` &nbsp;·&nbsp; <a href="tel:${esc(l.phone)}" style="color:${C.b700};text-decoration:none;font-weight:600;">${esc(l.phone)}</a>` : ""}</div>
+        ${l.preferredTime && l.preferredTime !== "No preference" ? `<div style="margin-top:6px;font:700 13px ${FONT};color:${C.b700};">Best time to reach them: ${esc(l.preferredTime)}</div>` : ""}
       </td>
     </tr></table>
 
@@ -120,7 +122,7 @@ export function ownerEmail(l: Lead) {
       </div>
     </td></tr></table>`;
 
-  const text = `NEW LEAD: ${l.name}\nService: ${l.serviceTitle}\nReceived: ${when(l.receivedAt)}\nEmail: ${l.email}\nPhone: ${l.phone || "not provided"}\n\nMessage:\n${l.message}\n\nGoal: reply within 1 hour. Confirm scope before any work begins. Never ask for an SSN by email.`;
+  const text = `NEW LEAD: ${l.name}\nService: ${l.serviceTitle}\nReceived: ${when(l.receivedAt)}\nEmail: ${l.email}\nPhone: ${l.phone || "not provided"}\nBest time to reach them: ${l.preferredTime}\n\nMessage:\n${l.message}\n\nGoal: reply within 1 hour. Confirm scope before any work begins. Never ask for an SSN by email.`;
 
   return {
     subject,
@@ -141,35 +143,44 @@ export function customerEmail(l: Lead) {
     <tr><td width="52" style="vertical-align:top;padding:0 0 18px;"><div style="width:38px;height:38px;line-height:38px;border-radius:19px;text-align:center;font:700 16px/38px ${FONT};color:#ffffff;${btnGradient}">${n}</div></td>
     <td style="vertical-align:top;padding:0 0 18px;"><div style="font:700 17px ${FONT};color:${C.n900};">${title}</div><div style="margin-top:3px;font:400 15px/1.55 ${FONT};color:${C.muted};">${text}</div></td></tr>`;
 
-  const hero = `${pill("REQUEST RECEIVED")}
-    <div style="margin-top:16px;font:800 36px/1.08 ${FONT};color:#ffffff;letter-spacing:-0.02em;">Thanks, ${f}. You are in good hands.</div>
-    <div style="margin-top:12px;font:400 17px/1.55 ${FONT};color:#dbe7ff;">We received your request and we are already on it. The administrative work is about to get a lot lighter.</div>`;
+  const hasTime = l.preferredTime && l.preferredTime !== "No preference";
+
+  const hero = `${pill("YOU MADE THE RIGHT CALL")}
+    <div style="margin-top:16px;font:800 36px/1.08 ${FONT};color:#ffffff;letter-spacing:-0.02em;">Thank you for choosing us, ${f}.</div>
+    <div style="margin-top:12px;font:400 17px/1.55 ${FONT};color:#dbe7ff;">We don't take that lightly. Your request just landed on a desk, not in a queue &mdash; and from here, you get the kind of attention and care we'd want if the roles were reversed.</div>`;
 
   const body = `
-    <div style="font:800 22px ${FONT};color:${C.n900};">What happens next</div>
+    <div style="font:400 16px/1.65 ${FONT};color:${C.ink};">You are exactly where you need to be. Whatever brought you here, you now have a team in your corner that treats your business like it matters &mdash; because it does, and so do you.</div>
+
+    <div style="margin-top:26px;font:800 22px ${FONT};color:${C.n900};">What happens next</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;">
-      ${step(1, "We review your request", "We read every request personally so we can point you the right way.")}
-      ${step(2, "We confirm the scope", "You will hear from us with exactly what we will and will not do, and what it costs.")}
-      ${step(3, "You approve, then we start", "Nothing begins until you say yes. You stay in control the whole way.")}
+      ${step(1, "We review your request personally", "No automated runaround. A real person on our team reads what you sent and maps out the right path for you.")}
+      ${step(2, "We confirm the scope and price", "You'll hear from us with exactly what we'll handle, what it costs, and nothing hidden in between.")}
+      ${step(3, "You approve, then we start", "Nothing begins without your yes. You stay fully in control, every step of the way.")}
     </table>
 
-    <div style="margin:10px 0 10px;font:700 12px ${FONT};letter-spacing:0.14em;color:${C.muted};">WHAT YOU SENT US &nbsp;·&nbsp; ${esc(l.serviceTitle).toUpperCase()}</div>
+    ${hasTime ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;"><tr><td style="background:${C.mist};border:1px solid ${C.line};border-radius:14px;padding:14px 18px;font:400 14px/1.6 ${FONT};color:${C.ink};">
+      <strong style="color:${C.n900};">Good to know:</strong> you let us know <strong style="color:${C.n900};">${esc(l.preferredTime)}</strong> works best for you &mdash; that's when we'll plan to reach out.
+    </td></tr></table>` : ""}
+
+    <div style="margin:26px 0 10px;font:700 12px ${FONT};letter-spacing:0.14em;color:${C.muted};">WHAT YOU SENT US &nbsp;·&nbsp; ${esc(l.serviceTitle).toUpperCase()}</div>
     ${quote(l.message)}
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;"><tr><td style="background:${C.mist};border:1px solid ${C.line};border-radius:18px;padding:18px 22px;font:400 14px/1.65 ${FONT};color:${C.muted};">
       <strong style="color:${C.n900};">A quick, friendly reminder.</strong> We provide administrative support only, not legal, tax or accounting advice. Please never email us Social Security numbers, taxpayer IDs, passwords, card numbers or ID documents. Government and third-party fees are always shown separately and up front.
     </td></tr></table>
 
-    <div style="margin-top:28px;font:700 18px ${FONT};color:${C.n900};">Business administration that moves with your growth.</div>
-    <div style="margin-top:6px;font:400 15px/1.6 ${FONT};color:${C.muted};">Talk soon,<br><strong style="color:${C.n900};">The TS Management Growth team</strong></div>`;
+    <div style="margin-top:28px;font:700 18px ${FONT};color:${C.n900};">You're not just another request to us.</div>
+    <div style="margin-top:8px;font:400 15px/1.65 ${FONT};color:${C.muted};">We built this company to make business ownership feel less overwhelming and a lot more within reach. However big your plans are, you deserve support that matches that ambition &mdash; and that's exactly what you'll get here.</div>
+    <div style="margin-top:18px;font:400 15px/1.6 ${FONT};color:${C.muted};">Talk soon,<br><strong style="color:${C.n900};">The TS Management Growth team</strong></div>`;
 
-  const text = `Thanks, ${first(l.name)}. We received your request.\n\nWhat happens next:\n1. We review your request.\n2. We confirm the scope and cost with you.\n3. You approve, then we start. Nothing begins until you say yes.\n\nYou sent us (${l.serviceTitle}):\n${l.message}\n\nWe provide administrative support only, not legal, tax or accounting advice. Please never email us Social Security numbers, taxpayer IDs, passwords, card numbers or ID documents.\n\nThe TS Management Growth team`;
+  const text = `Thank you for choosing us, ${first(l.name)}.\n\nYour request just landed on a real person's desk, not in a queue. We don't take that lightly, and you'll be treated with the care and attention your business deserves.\n\nWhat happens next:\n1. We review your request personally.\n2. We confirm the scope and price with you, nothing hidden.\n3. You approve, then we start. Nothing begins until you say yes.\n${hasTime ? `\nGood to know: you told us ${l.preferredTime} works best, so that's when we'll plan to reach out.\n` : ""}\nYou sent us (${l.serviceTitle}):\n${l.message}\n\nWe provide administrative support only, not legal, tax or accounting advice. Please never email us Social Security numbers, taxpayer IDs, passwords, card numbers or ID documents.\n\nYou're not just another request to us. However big your plans are, you deserve support that matches that ambition.\n\nThe TS Management Growth team`;
 
   return {
-    subject: `We received your request, ${first(l.name)}`,
+    subject: `Thank you for choosing TS Management Growth, ${first(l.name)}`,
     text,
     html: shell({
-      preheader: `We got your request and we are on it. Here is what happens next.`,
+      preheader: `Thank you for choosing us. Here is exactly what happens next.`,
       hero,
       body,
       footNote: "You are receiving this because you requested a consultation on our website.",

@@ -2,13 +2,13 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
-import { getService, requestTypeTitle } from "@/lib/site";
+import { getService, preferredTimeLabel, preferredTimes, requestTypeTitle } from "@/lib/site";
 import { customerEmail, ownerEmail } from "@/lib/email";
 
 export type FormState = {
   status: "idle" | "ok" | "error";
   message: string;
-  values: { name: string; email: string; phone: string; service: string; message: string };
+  values: { name: string; email: string; phone: string; service: string; preferredTime: string; message: string };
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -23,6 +23,7 @@ export async function submitConsultation(_prev: FormState, fd: FormData): Promis
     email: clean(fd.get("email"), 200).toLowerCase(),
     phone: clean(fd.get("phone"), 40),
     service: clean(fd.get("service"), 80),
+    preferredTime: clean(fd.get("preferred_time"), 20),
     message: clean(fd.get("message"), 2000),
   };
   const fail = (message: string): FormState => ({ status: "error", message, values });
@@ -41,6 +42,7 @@ export async function submitConsultation(_prev: FormState, fd: FormData): Promis
     return fail("Your message looks like it may contain a Social Security, taxpayer ID or card number. Please remove it. We never need those here.");
   }
   if (values.service && values.service !== "not-sure" && !getService(values.service) && !requestTypeTitle(values.service)) values.service = "";
+  if (!preferredTimes.some((p) => p.value === values.preferredTime)) values.preferredTime = "";
 
   const { SUPABASE_URL, SUPABASE_SECRET_KEY, RESEND_API_KEY, NOTIFY_EMAIL, FROM_EMAIL } = process.env;
   if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
@@ -64,6 +66,7 @@ export async function submitConsultation(_prev: FormState, fd: FormData): Promis
     email: values.email,
     phone: values.phone || null,
     service_slug: values.service || null,
+    preferred_time: values.preferredTime || null,
     message: values.message,
     consent: true,
   });
@@ -80,6 +83,7 @@ export async function submitConsultation(_prev: FormState, fd: FormData): Promis
       email: values.email,
       phone: values.phone,
       serviceTitle: values.service && values.service !== "not-sure" ? (getService(values.service)?.title ?? requestTypeTitle(values.service) ?? "Not specified") : "Not sure yet",
+      preferredTime: preferredTimeLabel(values.preferredTime),
       message: values.message,
       receivedAt: new Date(),
     };
@@ -100,5 +104,5 @@ export async function submitConsultation(_prev: FormState, fd: FormData): Promis
     }
   }
 
-  return { status: "ok", message: "", values: { name: "", email: "", phone: "", service: "", message: "" } };
+  return { status: "ok", message: "", values: { name: "", email: "", phone: "", service: "", preferredTime: "", message: "" } };
 }
