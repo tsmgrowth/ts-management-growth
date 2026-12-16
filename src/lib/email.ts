@@ -18,16 +18,20 @@ export const SITE = process.env.SITE_URL || "https://ts-management-growth.vercel
 export const C = {
   ink: "#0b1b3b", muted: "#4a5877", n950: "#050f26", n900: "#0a1f4d", b600: "#1f5fe0", b700: "#1449c9",
   sky: "#0089d7", glow: "#38bdf8", mist: "#f5f8fc", line: "#e3e8f0", silver: "#c9d1de",
-  gold: "#c9a24b", goldLight: "#eccd82",
+  gold: "#c9a24b", goldLight: "#eccd82", goldDark: "#8a6a24",
 };
 export const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+export const SERIF = "Georgia,'Times New Roman',serif";
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
 const when = (d: Date) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(d) + " ET";
 
-const gradient = `background:${C.n900};background-image:radial-gradient(circle at 92% 0%,rgba(56,189,248,0.55),rgba(56,189,248,0) 55%),linear-gradient(135deg,${C.n900} 0%,${C.b700} 100%);`;
+// The large top hero gets a subtle gold glow plus a fine dot-grid texture: the "wow" layer every email shares.
+const heroGradient = `background:${C.n900};background-image:radial-gradient(circle at 90% -10%,rgba(201,162,75,.35),rgba(201,162,75,0) 55%),radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.4px);background-size:auto,14px 14px;`;
+// A plainer navy gradient for smaller inline panels, where the texture would be too busy.
+const navyGradient = `background:${C.n900};background-image:linear-gradient(135deg,${C.n900} 0%,${C.b700} 100%);`;
 const btnGradient = `background:${C.b600};background-image:linear-gradient(135deg,#2b6cf0 0%,${C.b700} 100%);`;
 
 export function button(href: string, label: string, kind: "primary" | "ghost" = "primary") {
@@ -35,11 +39,12 @@ export function button(href: string, label: string, kind: "primary" | "ghost" = 
     kind === "primary"
       ? `${btnGradient}color:#ffffff;border:1px solid ${C.b700};`
       : `background:#ffffff;color:${C.n900};border:1px solid ${C.silver};`;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display:inline-table;margin:0 8px 10px 0;"><tr><td style="border-radius:999px;${style}"><a href="${esc(href)}" style="display:inline-block;padding:15px 30px;font:700 16px ${FONT};color:${kind === "primary" ? "#ffffff" : C.n900};text-decoration:none;border-radius:999px;">${label}</a></td></tr></table>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display:inline-table;margin:0 8px 10px 0;"><tr><td style="border-radius:999px;${style}"><a href="${esc(href)}" style="display:inline-block;padding:16px 32px;font:700 16px ${FONT};color:${kind === "primary" ? "#ffffff" : C.n900};text-decoration:none;border-radius:999px;">${label}</a></td></tr></table>`;
 }
 
+/** A small tracked-caps badge. A leading bullet glyph keeps every hero consistent without each caller repeating it. */
 export function pill(text: string) {
-  return `<span style="display:inline-block;padding:7px 14px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.55);font:700 12px ${FONT};letter-spacing:0.14em;color:${C.glow};">${text}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:999px;background:rgba(201,162,75,0.16);border:1px solid rgba(201,162,75,0.55);font:700 11px ${FONT};letter-spacing:0.16em;color:${C.goldLight};">&#9679;&nbsp;${text}</span>`;
 }
 
 export function shell(opts: { preheader: string; hero: string; body: string; footNote: string }) {
@@ -49,25 +54,30 @@ export function shell(opts: { preheader: string; hero: string; body: string; foo
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.n950};font-size:1px;line-height:1px;">${esc(opts.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.n950}" style="background:${C.n950};"><tr><td align="center" style="padding:28px 12px 36px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
-  <tr><td style="padding:0 6px 20px;">
+  <tr><td style="padding:0 6px 10px;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td style="vertical-align:baseline;font:700 28px Georgia,'Times New Roman',serif;letter-spacing:-0.03em;color:#ffffff;">TS<span style="color:${C.gold};">M</span></td>
-      <td style="vertical-align:middle;padding:0 14px;"><div style="width:1px;height:22px;background:${C.gold};"></div></td>
+      <td style="vertical-align:baseline;font:700 30px ${SERIF};letter-spacing:-0.03em;color:#ffffff;">TS<span style="color:${C.gold};">M</span></td>
+      <td style="vertical-align:middle;padding:0 14px;"><div style="width:1px;height:24px;background:${C.gold};"></div></td>
       <td style="vertical-align:middle;">
-        <div style="font:italic 700 17px Georgia,'Times New Roman',serif;color:#ffffff;line-height:1.1;">Growth</div>
+        <div style="font:italic 700 18px ${SERIF};color:#ffffff;line-height:1.1;">Growth</div>
         <div style="margin-top:3px;font:600 9px ${FONT};letter-spacing:0.22em;text-transform:uppercase;color:${C.goldLight};">Business Administrative Support</div>
       </td>
     </tr></table>
   </td></tr>
+  <tr><td style="padding:0 6px 22px;"><div style="height:2px;background:linear-gradient(90deg,transparent,${C.gold},transparent);"></div></td></tr>
   <tr><td style="border-radius:26px;overflow:hidden;background:#ffffff;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      <tr><td bgcolor="${C.n900}" style="${gradient}padding:38px 34px 34px;border-radius:26px 26px 0 0;">${opts.hero}</td></tr>
+      <tr><td bgcolor="${C.n900}" style="${heroGradient}padding:42px 34px 36px;border-radius:26px 26px 0 0;">${opts.hero}</td></tr>
       <tr><td style="padding:30px 34px 34px;font:400 16px/1.6 ${FONT};color:${C.ink};">${opts.body}</td></tr>
     </table>
   </td></tr>
-  <tr><td style="padding:22px 10px 0;font:400 12px/1.6 ${FONT};color:${C.silver};text-align:center;">
-    ${opts.footNote}<br>
-    TS Management Growth provides business administration and administrative support services. We do not provide legal, tax or accounting advice.
+  <tr><td style="padding:26px 10px 0;text-align:center;">
+    <div style="height:1px;background:rgba(255,255,255,.12);margin-bottom:18px;"></div>
+    <div style="font:italic 600 13px ${SERIF};color:${C.goldLight};">Business Administration That Moves With Your Growth</div>
+    <div style="margin-top:10px;font:400 12px/1.7 ${FONT};color:#7f8aa6;">
+      ${opts.footNote}<br>
+      TS Management Growth provides business administration and administrative support services. We do not provide legal, tax or accounting advice.
+    </div>
   </td></tr>
 </table>
 </td></tr></table>
@@ -75,11 +85,21 @@ export function shell(opts: { preheader: string; hero: string; body: string; foo
 }
 
 function stat(label: string, value: string) {
-  return `<td width="33%" style="padding:14px 10px;text-align:center;border-right:1px solid ${C.line};"><div style="font:600 11px ${FONT};letter-spacing:0.12em;color:${C.muted};text-transform:uppercase;">${label}</div><div style="margin-top:5px;font:700 15px ${FONT};color:${C.n900};">${value}</div></td>`;
+  return `<td width="33%" style="padding:16px 10px;text-align:center;border-right:1px solid ${C.line};"><div style="font:700 10px ${FONT};letter-spacing:0.12em;color:${C.muted};text-transform:uppercase;">${label}</div><div style="margin-top:6px;font:700 15px ${FONT};color:${C.n900};">${value}</div></td>`;
 }
 
+/** A quoted message, set off with a large decorative quotation mark rather than a plain border. */
 const quote = (text: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${C.mist};border-left:4px solid ${C.b600};border-radius:14px;padding:18px 20px;font:400 16px/1.65 ${FONT};color:${C.ink};white-space:pre-wrap;">${esc(text)}</td></tr></table>`;
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${C.mist};border-radius:16px;padding:2px 20px 18px;">
+    <div style="font:800 40px/1 ${SERIF};color:#dbe3f0;">&#8220;</div>
+    <div style="margin-top:-14px;font:400 16px/1.65 ${FONT};color:${C.ink};white-space:pre-wrap;">${esc(text)}</div>
+  </td></tr></table>`;
+
+/** A three-up stat row in a bordered card, the layout shared by the lead and payment alert emails. */
+function statCard(cells: [string, string][]) {
+  const tds = cells.map(([l, v], i) => (i === cells.length - 1 ? `<td width="33%" style="padding:16px 10px;text-align:center;">${stat(l, v).replace(/<td[^>]*>/, "")}` : stat(l, v))).join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${C.line};border-radius:18px;"><tr>${tds}</tr></table>`;
+}
 
 /** Alert that goes to the business owner when a new consultation request arrives. */
 export function ownerEmail(l: Lead) {
@@ -89,13 +109,11 @@ export function ownerEmail(l: Lead) {
   const replyHref = `mailto:${l.email}?subject=${encodeURIComponent("Your consultation request with TS Management Growth")}`;
 
   const hero = `${pill("NEW LEAD")}
-    <div style="margin-top:16px;font:800 36px/1.08 ${FONT};color:#ffffff;letter-spacing:-0.02em;">Someone just asked for your help.</div>
-    <div style="margin-top:12px;font:400 17px/1.55 ${FONT};color:#dbe7ff;">A business owner is ready to move. The fastest, friendliest reply usually wins the client.</div>`;
+    <div style="margin-top:18px;font:800 34px/1.12 ${FONT};color:#ffffff;letter-spacing:-0.02em;">${f} wants your help.</div>
+    <div style="margin-top:12px;max-width:440px;font:400 17px/1.55 ${FONT};color:#c3d1ec;">A business owner is ready to move. The fastest, warmest reply usually wins the client.</div>`;
 
   const body = `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${C.line};border-radius:18px;"><tr>
-      ${stat("Service", esc(l.serviceTitle))}${stat("Received", esc(when(l.receivedAt)))}<td width="33%" style="padding:14px 10px;text-align:center;"><div style="font:600 11px ${FONT};letter-spacing:0.12em;color:${C.muted};text-transform:uppercase;">Goal</div><div style="margin-top:5px;font:700 15px ${FONT};color:${C.b700};">Reply in 1 hour</div></td>
-    </tr></table>
+    ${statCard([["Service", esc(l.serviceTitle)], ["Received", esc(when(l.receivedAt))], ["Goal", `<span style="color:${C.b700};">Reply in 1 hour</span>`]])}
 
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;"><tr>
       <td width="60" style="vertical-align:top;"><div style="width:56px;height:56px;line-height:56px;border-radius:28px;text-align:center;font:700 24px/56px ${FONT};color:#ffffff;${btnGradient}">${initial}</div></td>
@@ -106,16 +124,16 @@ export function ownerEmail(l: Lead) {
       </td>
     </tr></table>
 
-    <div style="margin:26px 0 10px;font:700 12px ${FONT};letter-spacing:0.14em;color:${C.muted};">THEIR MESSAGE</div>
+    <div style="margin:28px 0 10px;font:700 12px ${FONT};letter-spacing:0.14em;color:${C.muted};">THEIR MESSAGE</div>
     ${quote(l.message)}
 
     <div style="margin-top:30px;">
-      ${button(replyHref, `Reply to ${f}`)}${l.phone ? button(`tel:${l.phone}`, "Call now", "ghost") : ""}
+      ${button(replyHref, `Reply to ${f} &rarr;`)}${l.phone ? button(`tel:${l.phone}`, "Call now", "ghost") : ""}
     </div>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;"><tr><td style="${gradient}border-radius:18px;padding:22px 24px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;"><tr><td style="${navyGradient}border-radius:18px;padding:22px 24px;">
       <div style="font:800 17px ${FONT};color:#ffffff;">Make the first reply count</div>
-      <div style="margin-top:8px;font:400 15px/1.7 ${FONT};color:#dbe7ff;">
+      <div style="margin-top:9px;font:400 15px/1.75 ${FONT};color:#c3d1ec;">
         &#10003;&nbsp; Thank ${f} by name and confirm what you can help with.<br>
         &#10003;&nbsp; Agree the scope and price before any work begins.<br>
         &#10003;&nbsp; Never ask for a Social Security number by email.
@@ -146,8 +164,8 @@ export function customerEmail(l: Lead) {
   const hasTime = l.preferredTime && l.preferredTime !== "No preference";
 
   const hero = `${pill("YOU MADE THE RIGHT CALL")}
-    <div style="margin-top:16px;font:800 36px/1.08 ${FONT};color:#ffffff;letter-spacing:-0.02em;">Thank you for choosing us, ${f}.</div>
-    <div style="margin-top:12px;font:400 17px/1.55 ${FONT};color:#dbe7ff;">We don't take that lightly. Your request just landed on a desk, not in a queue &mdash; and from here, you get the kind of attention and care we'd want if the roles were reversed.</div>`;
+    <div style="margin-top:18px;font:800 34px/1.12 ${FONT};color:#ffffff;letter-spacing:-0.02em;">Thank you for choosing us, ${f}.</div>
+    <div style="margin-top:12px;max-width:440px;font:400 17px/1.55 ${FONT};color:#c3d1ec;">We don't take that lightly. Your request just landed on a desk, not in a queue &mdash; and from here, you get the kind of attention and care we'd want if the roles were reversed.</div>`;
 
   const body = `
     <div style="font:400 16px/1.65 ${FONT};color:${C.ink};">You are exactly where you need to be. Whatever brought you here, you now have a team in your corner that treats your business like it matters &mdash; because it does, and so do you.</div>
