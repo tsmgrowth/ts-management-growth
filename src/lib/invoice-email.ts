@@ -1,6 +1,7 @@
 import { C, FONT, SITE, button, esc, first, pill, shell } from "./email";
 import { invoiceLabel, type Full } from "./invoices";
 import { lineTotal, totals, usd } from "./money";
+import type { EntityKind } from "./entity-fees";
 
 export const payUrl = (token: string) => `${SITE}/pay/${token}`;
 
@@ -103,6 +104,23 @@ export function cashOwnerEmail(f: Full) {
     subject: `Cash selected: ${label} (${f.customer.name})`,
     text: `${f.customer.name} chose cash for ${label}. ${SITE}/admin/invoices/${f.invoice.id}`,
     html: shell({ preheader: `${label}: cash selected by ${f.customer.name}.`, hero, body, footNote: "Automatic notice from your portal." }),
+  };
+}
+
+export function intakeSubmittedEmail(customerName: string, businessName: string, entityKind: EntityKind, invoiceId: string) {
+  const entityLabel = entityKind === "llc" ? "LLC" : "Corporation";
+  const hero = `${pill("INTAKE SUBMITTED")}<div style="margin-top:16px;font:800 32px/1.12 ${FONT};color:#ffffff;letter-spacing:-0.02em;">${esc(customerName)}'s details are in.</div><div style="margin-top:10px;font:400 16px/1.5 ${FONT};color:#c3d1ec;">Ready to review and start filing.</div>`;
+  const body = `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${C.line};border-radius:18px;"><tr>
+      <td width="50%" style="padding:16px 10px;text-align:center;border-right:1px solid ${C.line};"><div style="font:700 10px ${FONT};letter-spacing:0.12em;color:${C.muted};text-transform:uppercase;">Business name</div><div style="margin-top:6px;font:700 15px ${FONT};color:${C.n900};">${esc(businessName)}</div></td>
+      <td width="50%" style="padding:16px 10px;text-align:center;"><div style="font:700 10px ${FONT};letter-spacing:0.12em;color:${C.muted};text-transform:uppercase;">Entity type</div><div style="margin-top:6px;font:700 15px ${FONT};color:${C.n900};">${entityLabel}</div></td>
+    </tr></table>
+    <div style="margin-top:22px;font:400 15px/1.6 ${FONT};color:${C.muted};">Open the invoice in the portal to review the full submission and begin filing.</div>
+    <div style="margin-top:18px;">${button(`${SITE}/admin/invoices/${invoiceId}`, "Open invoice &rarr;")}</div>`;
+  return {
+    subject: `Intake ready: ${businessName} (${entityLabel})`,
+    text: `${customerName} submitted their intake for ${businessName} (${entityLabel}). ${SITE}/admin/invoices/${invoiceId}`,
+    html: shell({ preheader: `${businessName}'s intake is ready to review.`, hero, body, footNote: "Automatic notice from your portal." }),
   };
 }
 

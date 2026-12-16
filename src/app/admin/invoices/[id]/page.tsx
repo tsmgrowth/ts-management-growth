@@ -8,6 +8,7 @@ import { loadById, invoiceLabel } from "@/lib/invoices";
 import { payUrl } from "@/lib/invoice-email";
 import { lineTotal, totals, usd } from "@/lib/money";
 import { requireAdmin } from "@/lib/session";
+import { loadIntakeByInvoiceId } from "@/lib/intake";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Invoice" };
@@ -24,6 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const t = totals(items, chosen ? yes : new Set(items.map((i) => i.id)));
   const editable = inv.status === "draft" || inv.status === "sent";
   const isOverdue = inv.status === "sent" && !!inv.due_date && inv.due_date < new Date().toISOString().slice(0, 10);
+  const intake = inv.status === "paid" ? await loadIntakeByInvoiceId(id) : null;
 
   return (
     <>
@@ -35,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {updated && (
             <p role="status" className="mt-4 rounded-2xl border border-line bg-mist p-4 text-sm font-medium text-ink">
               Changes saved.{inv.status === "sent" && " Resend the invoice below so the customer sees the updated breakdown."}
-              {reset && " The customer's previous yes/no choices were cleared since the line items changed \u2014 they will choose again when they open the pay link."}
+              {reset && " The customer's previous yes/no choices were cleared since the line items changed — they will choose again when they open the pay link."}
             </p>
           )}
         </Section>
@@ -66,6 +68,19 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </div>
 
         <div className="space-y-5">
+          {inv.status === "paid" && (
+            <div className="card space-y-2">
+              <h2 className="text-xl font-semibold">Client intake</h2>
+              {!intake && <p className="text-muted">Not started yet. The customer sees a link to this on their paid invoice page.</p>}
+              {intake && (
+                <>
+                  <p className="capitalize">{intake.entity_kind === "llc" ? "LLC" : "Corporation"} &middot; {intake.status === "submitted" ? "Submitted" : "Draft in progress"}</p>
+                  {intake.status === "submitted" && intake.submitted_at && <p className="text-sm text-muted">Submitted {new Date(intake.submitted_at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET</p>}
+                  <Link href={`/admin/invoices/${id}/intake`} className="inline-block text-sm font-semibold text-brand-700 underline">View full details</Link>
+                </>
+              )}
+            </div>
+          )}
           <div className="card space-y-3">
             <h2 className="text-xl font-semibold">Status</h2>
             <p className="capitalize">{inv.status}{inv.paid_via ? ` via ${inv.paid_via}` : ""}{inv.chosen_method && inv.status !== "paid" ? ` · customer chose ${inv.chosen_method}` : ""}</p>

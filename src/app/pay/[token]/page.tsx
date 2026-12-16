@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHero, Section } from "@/components/page-shell";
 import { PayForm } from "@/components/pay-form";
@@ -29,6 +30,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="card mx-auto max-w-2xl">
             <ul className="space-y-2">{t.on.map((i) => <li key={i.id} className="flex justify-between"><span>{i.description}{i.recurring ? " (monthly)" : ""}</span><span>{usd(lineTotal(i))}</span></li>)}</ul>
             <p className="mt-4 border-t border-line pt-3 text-sm text-muted">A receipt is sent by our payment provider for card payments. Questions? Contact us any time.</p>
+            <Link href={`/intake/${token}`} className="btn btn-primary mt-6 inline-block">Tell us about your business</Link>
+            <p className="mt-2 text-sm text-muted">A couple of quick questions so we file with the right information.</p>
           </div>
         </Section>
       </>
