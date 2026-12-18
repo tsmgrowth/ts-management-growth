@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireRole } from "@/lib/session";
 import { sendMail } from "@/lib/mail";
 import { payrollRunEmail } from "@/lib/payroll-email";
 import {
@@ -132,7 +132,8 @@ export async function submitRun(runId: string, _p: ActionState, _fd: FormData): 
 }
 
 export async function approveRun(runId: string, _p: ActionState, _fd: FormData): Promise<ActionState> {
-  const actor = await requireAdmin();
+  // The approval gate: only the owner or whoever is assigned the payroll role can approve a run.
+  const { email: actor } = await requireRole(["owner", "payroll"]);
   const result = await approvePayrollRun(actor, runId);
   if ("error" in result) return { error: result.error };
   await notifyOwner("approved", actor, runId);
@@ -141,7 +142,8 @@ export async function approveRun(runId: string, _p: ActionState, _fd: FormData):
 }
 
 export async function markPaid(runId: string, _p: ActionState, _fd: FormData): Promise<ActionState> {
-  const actor = await requireAdmin();
+  // Same gate as approval: marking a run paid is a money-moving confirmation, not a clerical step.
+  const { email: actor } = await requireRole(["owner", "payroll"]);
   const result = await markPayrollRunPaid(actor, runId);
   if ("error" in result) return { error: result.error };
   await notifyOwner("paid", actor, runId);

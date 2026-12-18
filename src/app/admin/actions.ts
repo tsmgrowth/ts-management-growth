@@ -17,7 +17,7 @@ export type ActionState = { error: string };
 
 export async function signOut() {
   await endSession();
-  redirect("/admin/login");
+  redirect("/login");
 }
 
 function customerFields(fd: FormData) {

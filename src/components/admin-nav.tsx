@@ -2,9 +2,10 @@ import Link from "next/link";
 import { signOut } from "@/app/admin/actions";
 import { LogoMark } from "./logo";
 import { newLeadCount } from "@/lib/leads";
+import { getAdminContext } from "@/lib/session";
 
 export async function AdminNav() {
-  const newLeads = await newLeadCount();
+  const [newLeads, ctx] = await Promise.all([newLeadCount(), getAdminContext()]);
   return (
     <div className="border-b border-line bg-navy-900 text-white">
       <div className="container-x flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
@@ -21,12 +22,16 @@ export async function AdminNav() {
           <Link href="/admin/customers" className="hover:underline">Customers</Link>
           <Link href="/admin/invoices" className="hover:underline">Invoices</Link>
           <Link href="/admin/payroll" className="hover:underline">Payroll</Link>
+          {ctx?.role === "owner" && <Link href="/admin/team" className="hover:underline">Team</Link>}
           <Link href="/admin/customers/new" className="hover:underline">New customer</Link>
           <Link href="/admin/invoices/new" className="hover:underline">New invoice</Link>
         </nav>
-        <form action={signOut} className="ml-auto flex items-center gap-3">
-          <button className="rounded-full border border-white/30 px-3 py-1 hover:bg-white/10">Sign out</button>
-        </form>
+        <span className="ml-auto flex items-center gap-4">
+          {ctx && <span className="text-xs text-white/60">{ctx.name} &middot; {ctx.role}</span>}
+          <form action={signOut} className="flex items-center">
+            <button className="rounded-full border border-white/30 px-3 py-1 hover:bg-white/10">Sign out</button>
+          </form>
+        </span>
       </div>
     </div>
   );

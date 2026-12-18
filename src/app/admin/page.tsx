@@ -12,8 +12,9 @@ export const metadata = { title: "Dashboard" };
 
 const isOverdue = (i: Invoice) => i.status === "sent" && !!i.due_date && i.due_date < new Date().toISOString().slice(0, 10);
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   await requireAdmin();
+  const { denied } = await searchParams;
   const d = db();
   const [{ count: customerCount }, { data: statInvoices }, { data: recentCustomers }, { data: recentInvoices }, newLeads] = await Promise.all([
     d.from("customers").select("id", { count: "exact", head: true }),
@@ -49,6 +50,11 @@ export default async function Page() {
       <AdminNav />
       <PageHero crumbs={[{ label: "Admin" }]} title="Customers and invoices" />
       <Section>
+        {denied && (
+          <p className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            Your account&rsquo;s role doesn&rsquo;t have access to that section.
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Link href="/admin/leads" className="card transition hover:border-brand-600"><p className="text-sm text-muted">New leads</p><p className="mt-1 text-2xl font-semibold">{newLeads}</p></Link>
           <Link href="/admin/customers" className="card transition hover:border-brand-600"><p className="text-sm text-muted">Customers</p><p className="mt-1 text-2xl font-semibold">{customerCount ?? 0}</p></Link>

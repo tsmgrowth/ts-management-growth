@@ -71,6 +71,9 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link href="/login" className="hidden whitespace-nowrap rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink hover:bg-mist sm:inline-flex">
+            Log in
+          </Link>
           <Link href="/contact" className="btn btn-primary hidden whitespace-nowrap !px-5 !py-2.5 !text-[0.95rem] sm:inline-flex">
             Request a Consultation
           </Link>
@@ -107,6 +110,7 @@ export function Header() {
             ))}
           </ul>
           <Link href="/contact" onClick={closeAll} className="btn btn-primary mt-4 w-full">Request a Consultation</Link>
+          <Link href="/login" onClick={closeAll} className="btn btn-ghost mt-3 w-full">Log in</Link>
         </nav>
       )}
     </header>
