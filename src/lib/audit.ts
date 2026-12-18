@@ -3,7 +3,7 @@
 // updates or deletes a row in this table — it is read-only history.
 import { db } from "./db";
 
-export type AuditEntityType = "employee" | "payroll_run";
+export type AuditEntityType = "employee" | "payroll_run" | "admin_user";
 
 /** Writes one audit row. Never throws into the caller's flow — a logging failure should not block the
  * action it is logging, but it is reported to the console so it is not silently lost either. */
