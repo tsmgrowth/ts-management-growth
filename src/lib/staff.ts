@@ -10,6 +10,7 @@
 import { db } from "./db";
 import { adminEmail, hashToken, newToken, type AdminRole } from "./session";
 import { hashSecret, verifySecret } from "./password";
+import { logSecurityEvent } from "./security-events";
 
 export type StaffTable = "admin_users" | "employees";
 
@@ -141,8 +142,16 @@ export async function verifyPassword(row: StaffRow, password: string): Promise<b
 export async function recordFailedLogin(row: StaffRow): Promise<void> {
   const attempts = row.failedLoginAttempts + 1;
   const patch: Record<string, unknown> = { failed_login_attempts: attempts };
-  if (attempts >= LOCK_AFTER_ATTEMPTS) patch.locked_until = new Date(Date.now() + LOCK_MINUTES * 60 * 1000).toISOString();
+  const locked = attempts >= LOCK_AFTER_ATTEMPTS;
+  if (locked) patch.locked_until = new Date(Date.now() + LOCK_MINUTES * 60 * 1000).toISOString();
   await db().from(row.table).update(patch).eq("id", row.id);
+  await logSecurityEvent({
+    type: locked ? "login_locked" : "login_failed",
+    severity: locked ? "critical" : "info",
+    actorTable: row.table,
+    actorEmail: row.email,
+    detail: { attempts },
+  });
 }
 
 export async function clearFailedLogins(row: StaffRow): Promise<void> {
@@ -203,8 +212,16 @@ export async function verifyResetPin(row: StaffRow, pin: string): Promise<boolea
   }
   const attempts = row.resetAttempts + 1;
   const patch: Record<string, unknown> = { reset_attempts: attempts };
-  if (attempts >= RESET_LOCK_AFTER_ATTEMPTS) patch.reset_locked_until = new Date(Date.now() + RESET_LOCK_MINUTES * 60 * 1000).toISOString();
+  const locked = attempts >= RESET_LOCK_AFTER_ATTEMPTS;
+  if (locked) patch.reset_locked_until = new Date(Date.now() + RESET_LOCK_MINUTES * 60 * 1000).toISOString();
   await db().from(row.table).update(patch).eq("id", row.id);
+  await logSecurityEvent({
+    type: locked ? "pin_reset_locked" : "pin_reset_failed",
+    severity: locked ? "critical" : "info",
+    actorTable: row.table,
+    actorEmail: row.email,
+    detail: { attempts },
+  });
   return false;
 }
 
