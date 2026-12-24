@@ -6,13 +6,15 @@ import { adminRoles, type AdminRole } from "./roles";
 export type { AdminRole };
 export { adminRoles };
 
-// Two separate sign-ins share this file: admin accounts (owner/hr/payroll/support — they land in
-// /admin) and client accounts (any customer record's email — they land in /portal). Both sign in at
-// the same place, /login, with the same mechanic: an emailed one-time code, no password. The signed
-// session token embeds which "kind" of session it is, and that kind is checked on every read, so an
-// admin cookie can never be replayed as a client session or vice versa. Each cookie is also scoped to
-// its own path (/admin, /portal), so the browser won't even send one where the other is expected.
+// Three separate sign-ins share this file: admin accounts (owner/hr/payroll/support — they land in
+// /admin, password-based), worker accounts (any hired employee with a payroll record — they land in
+// /workspace, also password-based) and client accounts (any customer record's email — they land in
+// /portal, still the original emailed one-time code). All three sign in at the shared /login page. The
+// signed session token embeds which "kind" of session it is, and that kind is checked on every read, so
+// one kind of cookie can never be replayed as another. Each cookie is also scoped to its own path
+// (/admin, /workspace, /portal), so the browser won't even send one where another is expected.
 const ADMIN_COOKIE = "tsmg_admin";
+const WORKER_COOKIE = "tsmg_worker";
 const CLIENT_COOKIE = "tsmg_client";
 const TTL_MS = 8 * 60 * 60 * 1000;
 
@@ -27,7 +29,7 @@ const same = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-type SessionKind = "admin" | "client";
+type SessionKind = "admin" | "worker" | "client";
 
 function sign(kind: SessionKind, email: string, now = Date.now()) {
   const v = `${kind}.${Buffer.from(email).toString("base64url")}.${now + TTL_MS}`;
@@ -51,23 +53,43 @@ export const hashCode = (email: string, code: string) => mac(`code:${email}:${co
 export const sameHash = same;
 export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
 export const newToken = () => randomBytes(32).toString("base64url");
+// Activation links and password-reset links carry a high-entropy random token (newToken(), 256 bits of
+// randomness). Unlike a password or a PIN, there's nothing realistic to brute-force here, so — same as
+// hashCode() above for one-time login codes — a plain keyed HMAC is the right (and queryable-by-value)
+// way to store these, rather than the slow, salted scrypt hashing in password.ts that passwords and PINs
+// need.
+export const hashToken = (token: string) => mac(`reset-token:${token}`);
 
-export type AdminAccount = { email: string; name: string; role: AdminRole; fromEnv: boolean };
+export type AdminAccount = { email: string; name: string; role: AdminRole; fromEnv: boolean; employeeNumber: string | null };
 
-/** Looks up whether `email` is allowed into the admin portal and, if so, their current name and role.
- * Always hits the database (except for the env-var break-glass owner) so a role change or a disabled
- * account is reflected immediately, not just on next login. */
+/** Looks up whether `email` is allowed into the admin portal and, if so, their current name, role and
+ * employee number. Always hits the database (except for the env-var break-glass owner, who may not have
+ * a database row yet) so a role change or a disabled account is reflected immediately, not just on next
+ * login. */
 export async function lookupAdminAccount(email: string): Promise<AdminAccount | null> {
   const e = email.trim().toLowerCase();
   if (!e) return null;
+  const { data } = await db().from("admin_users").select("email,name,role,status,employee_number").eq("email", e).eq("status", "active").maybeSingle();
+  if (data) return { email: data.email as string, name: data.name as string, role: data.role as AdminRole, fromEnv: false, employeeNumber: (data.employee_number as string | null) ?? null };
   const envOwner = adminEmail();
-  if (envOwner && e === envOwner) return { email: e, name: "Owner", role: "owner", fromEnv: true };
-  const { data } = await db().from("admin_users").select("email,name,role,status").eq("email", e).eq("status", "active").maybeSingle();
-  if (!data) return null;
-  return { email: data.email as string, name: data.name as string, role: data.role as AdminRole, fromEnv: false };
+  if (envOwner && e === envOwner) return { email: e, name: "Owner", role: "owner", fromEnv: true, employeeNumber: null };
+  return null;
 }
 
 export type ClientAccount = { email: string; name: string; customerId: string };
+
+export type WorkerAccount = { email: string; name: string; employeeId: string; employeeNumber: string | null };
+
+/** Looks up whether `email` belongs to an active, hired employee record — the plain "worker" portal
+ * (distinct from the admin roles above): anyone on payroll who has activated their account can sign in
+ * and see their own workspace. Requires status "active" (not terminated or on leave). */
+export async function lookupWorkerAccount(email: string): Promise<WorkerAccount | null> {
+  const e = email.trim().toLowerCase();
+  if (!e) return null;
+  const { data } = await db().from("employees").select("id,full_name,email,employee_number,status").eq("email", e).eq("status", "active").limit(1).maybeSingle();
+  if (!data) return null;
+  return { email: (data.email as string).toLowerCase(), name: data.full_name as string, employeeId: data.id as string, employeeNumber: (data.employee_number as string | null) ?? null };
+}
 
 /** Looks up whether `email` belongs to a known customer record — that's the whole client account system
  * for now: anyone already in the customers table can sign in and see their own invoices and submissions.
@@ -79,19 +101,6 @@ export async function lookupClientAccount(email: string): Promise<ClientAccount 
   const { data } = await db().from("customers").select("id,name,email").eq("email", e).limit(1).maybeSingle();
   if (!data) return null;
   return { email: (data.email as string).toLowerCase(), name: data.name as string, customerId: data.id as string };
-}
-
-export type Account = { kind: "admin"; admin: AdminAccount } | { kind: "client"; client: ClientAccount };
-
-/** The single lookup the shared /login page uses: is this email an admin account, a client account, or
- * neither? Admin is checked first, so if the same address were ever both (shouldn't happen) the admin
- * side wins. */
-export async function lookupAccount(email: string): Promise<Account | null> {
-  const admin = await lookupAdminAccount(email);
-  if (admin) return { kind: "admin", admin };
-  const client = await lookupClientAccount(email);
-  if (client) return { kind: "client", client };
-  return null;
 }
 
 // ---- admin session (cookie scoped to /admin) ----
@@ -168,4 +177,32 @@ export async function startClientSession(email: string) {
 
 export async function endClientSession() {
   (await cookies()).delete(CLIENT_COOKIE);
+}
+
+// ---- worker session (cookie scoped to /workspace) ----
+
+export async function getWorker(): Promise<WorkerAccount | null> {
+  const email = verify("worker", (await cookies()).get(WORKER_COOKIE)?.value);
+  if (!email) return null;
+  return lookupWorkerAccount(email);
+}
+
+export async function requireWorker() {
+  const w = await getWorker();
+  if (!w) redirect("/login");
+  return w;
+}
+
+export async function startWorkerSession(email: string) {
+  (await cookies()).set(WORKER_COOKIE, sign("worker", email), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/workspace",
+    maxAge: TTL_MS / 1000,
+  });
+}
+
+export async function endWorkerSession() {
+  (await cookies()).delete(WORKER_COOKIE);
 }

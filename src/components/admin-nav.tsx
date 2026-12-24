@@ -25,6 +25,7 @@ export async function AdminNav() {
           {ctx?.role === "owner" && <Link href="/admin/team" className="hover:underline">Team</Link>}
           <Link href="/admin/customers/new" className="hover:underline">New customer</Link>
           <Link href="/admin/invoices/new" className="hover:underline">New invoice</Link>
+          <Link href="/account" className="hover:underline">Account</Link>
         </nav>
         <span className="ml-auto flex items-center gap-4">
           {ctx && <span className="text-xs text-white/60">{ctx.name} &middot; {ctx.role}</span>}

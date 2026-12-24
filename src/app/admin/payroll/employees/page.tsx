@@ -25,11 +25,12 @@ export default async function Page() {
           <div className="card overflow-x-auto">
             <table className="w-full text-left">
               <caption className="sr-only">Employees</caption>
-              <thead className="text-sm text-muted"><tr><th scope="col" className="py-2 pr-3">Name</th><th scope="col" className="py-2 pr-3">Status</th><th scope="col" className="py-2 pr-3">Pay</th><th scope="col" className="py-2 pr-3">Filing status</th></tr></thead>
+              <thead className="text-sm text-muted"><tr><th scope="col" className="py-2 pr-3">Name</th><th scope="col" className="py-2 pr-3">Employee #</th><th scope="col" className="py-2 pr-3">Status</th><th scope="col" className="py-2 pr-3">Pay</th><th scope="col" className="py-2 pr-3">Filing status</th></tr></thead>
               <tbody>
                 {employees.map((e) => (
                   <tr key={e.id} className="border-t border-line">
                     <th scope="row" className="py-3 pr-3 font-medium"><Link href={`/admin/payroll/employees/${e.id}`} className="text-brand-700 underline">{e.full_name}</Link></th>
+                    <td className="py-3 pr-3 text-sm text-muted">{e.employee_number ?? "pending"}</td>
                     <td className="py-3 pr-3 capitalize">{e.status}</td>
                     <td className="py-3 pr-3">{e.pay_type === "hourly" ? `${usd(e.pay_rate_cents)}/hr` : `${usd(e.pay_rate_cents)}/yr`} &middot; {e.pay_frequency} ({payPeriodsPerYear[e.pay_frequency]}/yr)</td>
                     <td className="py-3 pr-3">{e.filing_status === "mfj" ? "Married filing jointly" : "Single / MFS / HoH"}{e.multiple_jobs ? " · Step 2 checked (manual review)" : ""}</td>
