@@ -3,11 +3,14 @@ import { notFound } from "next/navigation";
 import { PageHero, Section } from "@/components/page-shell";
 import { AdminNav } from "@/components/admin-nav";
 import { CustomerForm } from "@/components/admin-forms";
+import { DocumentsPanel } from "@/components/documents-panel";
 import { updateCustomer } from "@/app/admin/actions";
+import { uploadCustomerDocument, downloadCustomerDocument, deleteCustomerDocument } from "./documents-actions";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { invoiceLabel, type Customer, type Invoice } from "@/lib/invoices";
 import { totals, usd, type Item } from "@/lib/money";
+import { listDocuments } from "@/lib/documents";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Customer" };
@@ -26,6 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const items = (rows ?? []) as (Item & { invoice_id: string })[];
   const val = (i: Invoice) => totals(items.filter((x) => x.invoice_id === i.id), new Set(i.selections ?? [])).dueToday;
   const monthlyActive = invoices.filter((i) => i.status === "paid" && i.stripe_subscription_id).length;
+  const documents = await listDocuments(id);
 
   return (
     <>
@@ -52,6 +56,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             ))}
             {invoices.length === 0 && <li className="text-muted">No invoices yet.</li>}
           </ul>
+          <div className="mt-8">
+            <DocumentsPanel
+              documents={documents}
+              uploadAction={uploadCustomerDocument.bind(null, id)}
+              downloadAction={(docId) => downloadCustomerDocument.bind(null, docId)}
+              deleteAction={(docId) => deleteCustomerDocument.bind(null, docId)}
+            />
+          </div>
         </div>
       </Section>
     </>

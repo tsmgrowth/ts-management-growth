@@ -19,7 +19,11 @@ export type SecurityEventType =
   | "quick_unlock_biometric_failed"
   | "ssn_viewed"
   | "ssn_updated"
-  | "ssn_cleared";
+  | "ssn_cleared"
+  | "document_uploaded"
+  | "document_upload_rejected"
+  | "document_downloaded"
+  | "document_deleted";
 
 // Only "warning"/"critical" events ever try to alert the owner — a single mistyped password shouldn't
 // land in their inbox, but an account actually getting locked out should. Capped at 5 emails/hour across

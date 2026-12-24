@@ -18,6 +18,10 @@ const typeLabel: Record<string, string> = {
   ssn_viewed: "Full SSN viewed",
   ssn_updated: "Full SSN added or changed",
   ssn_cleared: "Full SSN removed",
+  document_uploaded: "Client document uploaded",
+  document_upload_rejected: "Client document upload rejected",
+  document_downloaded: "Client document downloaded",
+  document_deleted: "Client document deleted",
 };
 
 const severityStyle: Record<string, string> = {

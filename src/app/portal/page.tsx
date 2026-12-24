@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { PageHero, Section } from "@/components/page-shell";
 import { PortalNav } from "@/components/portal-nav";
+import { DocumentsPanel } from "@/components/documents-panel";
 import { requireClient } from "@/lib/session";
 import { db } from "@/lib/db";
 import { invoiceLabel, type Invoice } from "@/lib/invoices";
 import { totals, usd, type Item } from "@/lib/money";
 import type { IntakeSubmission } from "@/lib/intake";
+import { listDocuments } from "@/lib/documents";
+import { uploadMyDocument, downloadMyDocument, deleteMyDocument } from "./documents-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your account" };
@@ -25,6 +28,7 @@ export default async function Page() {
   for (const it of (itemRows ?? []) as (Item & { invoice_id: string })[]) byInv.set(it.invoice_id, [...(byInv.get(it.invoice_id) ?? []), it]);
   const subByInv = new Map(((submissionRows ?? []) as IntakeSubmission[]).map((s) => [s.invoice_id, s]));
   const value = (i: Invoice) => totals(byInv.get(i.id) ?? [], new Set(i.selections ?? [])).dueToday;
+  const documents = await listDocuments(client.customerId);
 
   return (
     <>
@@ -73,10 +77,12 @@ export default async function Page() {
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-muted">
-          Document storage for files you upload to us (formation documents, EIN letters, and more) is coming soon.
-          Until then, anything you send us is handled the same secure way it always has been.
-        </p>
+        <DocumentsPanel
+          documents={documents}
+          uploadAction={uploadMyDocument}
+          downloadAction={(id) => downloadMyDocument.bind(null, id)}
+          deleteAction={(id) => deleteMyDocument.bind(null, id)}
+        />
       </Section>
     </>
   );
