@@ -3,10 +3,12 @@ import { signOut } from "@/app/admin/actions";
 import { LogoMark } from "./logo";
 import { newLeadCount } from "@/lib/leads";
 import { getAdminContext } from "@/lib/session";
+import { InstallPrompt } from "./install-prompt";
 
 export async function AdminNav() {
   const [newLeads, ctx] = await Promise.all([newLeadCount(), getAdminContext()]);
   return (
+    <>
     <div className="border-b border-line bg-navy-900 text-white">
       <div className="container-x flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
         <span className="flex items-center gap-3">
@@ -36,5 +38,7 @@ export async function AdminNav() {
         </span>
       </div>
     </div>
+    <InstallPrompt />
+    </>
   );
 }

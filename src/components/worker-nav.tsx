@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { signOutWorker } from "@/app/workspace/actions";
 import { LogoMark } from "./logo";
+import { InstallPrompt } from "./install-prompt";
 
 export function WorkerNav({ name }: { name: string }) {
   return (
+    <>
     <div className="border-b border-line bg-navy-900 text-white">
       <div className="container-x flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
         <span className="flex items-center gap-3">
@@ -22,5 +24,7 @@ export function WorkerNav({ name }: { name: string }) {
         </span>
       </div>
     </div>
+    <InstallPrompt />
+    </>
   );
 }
