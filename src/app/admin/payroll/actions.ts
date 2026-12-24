@@ -23,6 +23,8 @@ import {
   type PayType,
 } from "@/lib/payroll";
 import { toCents } from "@/lib/money";
+import { getStaffRow, issueActivation, nextEmployeeNumber } from "@/lib/staff";
+import { activationEmail } from "@/lib/account-email";
 
 export type ActionState = { error: string; ok?: string };
 const t = (v: FormDataEntryValue | null, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -62,8 +64,22 @@ export async function createEmployee(_p: ActionState, fd: FormData): Promise<Act
   if (!["weekly", "biweekly", "semimonthly", "monthly"].includes(f.pay_frequency)) return { error: "Choose a pay frequency." };
   if (!["mfj", "single_or_other"].includes(f.filing_status)) return { error: "Choose a W-4 filing status." };
   if (f.ssn_last4 && f.ssn_last4.length !== 4) return { error: "SSN last 4 must be exactly 4 digits, or leave it blank." };
-  const { data, error } = await db().from("employees").insert(f).select("id").single();
+  const employee_number = await nextEmployeeNumber();
+  const { data, error } = await db().from("employees").insert({ ...f, employee_number }).select("id").single();
   if (error || !data) return { error: "Could not save this employee." };
+
+  // Only employees with an email on file get a workspace login — a payroll record with no email is
+  // still fine (it just can't sign in anywhere yet).
+  if (f.email) {
+    const row = await getStaffRow("employees", data.id);
+    const sent = row ? await issueActivation(row) : null;
+    if (sent && "token" in sent) {
+      const link = `${process.env.SITE_URL || ""}/activate/${sent.token}`;
+      const r = await sendMail({ to: f.email, ...activationEmail(f.full_name, employee_number, link) });
+      if (!r.ok) console.error("activation email failed:", r.error);
+    }
+  }
+
   redirect(`/admin/payroll/employees/${data.id}`);
 }
 
@@ -74,8 +90,24 @@ export async function updateEmployee(id: string, _p: ActionState, fd: FormData):
   if (f.pay_rate_cents === null || f.pay_rate_cents <= 0) return { error: f.pay_type === "hourly" ? "Enter a valid hourly rate." : "Enter a valid annual salary." };
   if (f.ssn_last4 && f.ssn_last4.length !== 4) return { error: "SSN last 4 must be exactly 4 digits, or leave it blank." };
   const termination_date = t(fd.get("termination_date"), 10) || null;
+
+  const before = await getStaffRow("employees", id);
   const { error } = await db().from("employees").update({ ...f, termination_date, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return { error: "Could not save these changes." };
+
+  // If an email was just added (or changed) for someone who hasn't set up their account yet, make sure
+  // they get (or re-get, at the new address) their setup link rather than being silently stuck with no
+  // way to ever sign in.
+  if (f.email && !before?.passwordHash && (!before?.email || before.email !== f.email)) {
+    const row = await getStaffRow("employees", id);
+    const sent = row ? await issueActivation(row) : null;
+    if (sent && "token" in sent) {
+      const link = `${process.env.SITE_URL || ""}/activate/${sent.token}`;
+      const r = await sendMail({ to: f.email, ...activationEmail(f.full_name, row?.employeeNumber ?? "pending", link) });
+      if (!r.ok) console.error("activation email failed:", r.error);
+    }
+  }
+
   revalidatePath(`/admin/payroll/employees/${id}`);
   return { error: "", ok: "Saved." };
 }

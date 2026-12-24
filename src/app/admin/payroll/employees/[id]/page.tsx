@@ -16,7 +16,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <AdminNav />
-      <PageHero crumbs={[{ label: "Admin", href: "/admin" }, { label: "Payroll", href: "/admin/payroll" }, { label: "Employees", href: "/admin/payroll/employees" }, { label: employee.full_name }]} title={employee.full_name} />
+      <PageHero
+        crumbs={[{ label: "Admin", href: "/admin" }, { label: "Payroll", href: "/admin/payroll" }, { label: "Employees", href: "/admin/payroll/employees" }, { label: employee.full_name }]}
+        title={employee.full_name}
+        lead={`Employee number ${employee.employee_number ?? "pending"}`}
+      />
       <Section><div className="mx-auto max-w-3xl"><EmployeeForm employee={employee} submit="Save changes" /></div></Section>
     </>
   );

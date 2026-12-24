@@ -19,6 +19,7 @@ export type PayType = "hourly" | "salary";
 
 export type Employee = {
   id: string;
+  employee_number: string | null;
   full_name: string;
   email: string | null;
   ssn_last4: string | null;

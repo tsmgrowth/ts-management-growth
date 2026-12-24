@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { PageHero, Section } from "@/components/page-shell";
+import { WorkerNav } from "@/components/worker-nav";
+import { requireWorker } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Your workspace" };
+
+export default async function Page() {
+  const worker = await requireWorker();
+  return (
+    <>
+      <WorkerNav name={worker.name} />
+      <PageHero
+        crumbs={[{ label: "Your workspace" }]}
+        title={`Welcome, ${worker.name}`}
+        lead={`Employee number ${worker.employeeNumber ?? "pending"}.`}
+      />
+      <Section className="space-y-6">
+        <div className="card">
+          <h2 className="text-xl font-semibold">Your workspace is set up</h2>
+          <p className="mt-2 text-ink">
+            This is the start of your own space here &mdash; schedules, HR forms, documents and more are planned
+            next. For now, you can manage your sign-in from your{" "}
+            <Link href="/account" className="font-semibold text-brand-700 underline">account settings</Link>.
+          </p>
+        </div>
+      </Section>
+    </>
+  );
+}
