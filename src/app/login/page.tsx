@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { PageHero, Section } from "@/components/page-shell";
 import { getAdmin, getClient, getWorker } from "@/lib/session";
+import { trustedDeviceEmail } from "@/lib/quick-unlock";
 import { LoginForm } from "./login-form";
+import { QuickUnlockLogin } from "@/components/quick-unlock-login";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in" };
@@ -10,6 +12,9 @@ export default async function Page() {
   if (await getAdmin()) redirect("/admin");
   if (await getWorker()) redirect("/workspace");
   if (await getClient()) redirect("/portal");
+  // A device only ever gets marked trusted right after a real full password sign-in — so seeing one
+  // here just offers a faster way back in on THIS browser, never a new way in on its own.
+  const trusted = await trustedDeviceEmail();
   return (
     <>
       <PageHero
@@ -17,7 +22,7 @@ export default async function Page() {
         title="Sign in"
         lead="One sign-in for everyone. Staff sign in with a password; clients get a one-time emailed code. Enter your email to continue — where it takes you depends on who you are."
       />
-      <Section><div className="mx-auto max-w-md"><LoginForm /></div></Section>
+      <Section><div className="mx-auto max-w-md">{trusted ? <QuickUnlockLogin email={trusted} /> : <LoginForm />}</div></Section>
     </>
   );
 }

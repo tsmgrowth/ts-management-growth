@@ -6,6 +6,7 @@ import { passwordChangedEmail } from "@/lib/account-email";
 import { isStrongPassword, isValidPin } from "@/lib/password";
 import { startSession, startWorkerSession } from "@/lib/session";
 import { clearActivationToken, consumeActivationToken, setPassword, setResetPin } from "@/lib/staff";
+import { trustThisDevice } from "@/lib/quick-unlock";
 
 export type ActivateState = { error: string };
 
@@ -28,6 +29,7 @@ export async function activate(_prev: ActivateState, fd: FormData): Promise<Acti
   await clearActivationToken(row);
   const r = await sendMail({ to: row.email, ...passwordChangedEmail(row.name) });
   if (!r.ok) console.error("password-changed email failed:", r.error);
+  await trustThisDevice(row.email);
 
   if (row.table === "admin_users") {
     await startSession(row.email);

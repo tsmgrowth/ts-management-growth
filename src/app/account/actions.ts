@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { sendMail } from "@/lib/mail";
 import { passwordChangedEmail } from "@/lib/account-email";
 import { isStrongPassword, isValidPin } from "@/lib/password";
+import { revalidatePath } from "next/cache";
 import { getAdmin, getWorker } from "@/lib/session";
 import { findStaffByEmail, setPassword, setResetPin, verifyPassword } from "@/lib/staff";
+import { removeCredential } from "@/lib/webauthn";
 
 export type ActionState = { error: string; ok?: string };
 
@@ -52,4 +54,14 @@ export async function changePin(_p: ActionState, fd: FormData): Promise<ActionSt
 
   await setResetPin(staff, pin);
   return { error: "", ok: "Security PIN updated." };
+}
+
+/** Removing a quick-unlock device never requires the current password again — this is deliberately a
+ * lighter-weight action, the same way "sign out of all other devices" usually is elsewhere, since it can
+ * only ever make an account HARDER to get into, never easier. */
+export async function removeDeviceCredential(id: string, _p: ActionState, _fd: FormData): Promise<ActionState> {
+  const email = await currentEmail();
+  await removeCredential(id, email);
+  revalidatePath("/account");
+  return { error: "", ok: "Removed." };
 }
