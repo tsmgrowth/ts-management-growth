@@ -8,12 +8,15 @@ import { sendMail } from "@/lib/mail";
 import { payrollRunEmail } from "@/lib/payroll-email";
 import {
   approvePayrollRun,
+  clearEmployeeSsn,
   createPayrollRun,
   loadPayrollItems,
   loadPayrollRun,
   markPayrollRunPaid,
   recomputePayrollRun,
+  revealEmployeeSsn,
   runTotals,
+  setEmployeeSsn,
   setPayrollItemHours,
   submitPayrollRunForApproval,
   voidPayrollRun,
@@ -190,4 +193,34 @@ export async function voidRun(runId: string, _p: ActionState, _fd: FormData): Pr
   await notifyOwner("voided", actor, runId);
   revalidatePath(`/admin/payroll/${runId}`);
   return { error: "" };
+}
+
+// ---- full SSN vault — owner/payroll only, same gate as the money-moving payroll actions above ----
+
+export type SsnActionState = { error: string; ok?: string; ssn?: string };
+
+export async function saveEmployeeSsn(employeeId: string, _p: SsnActionState, fd: FormData): Promise<SsnActionState> {
+  const { email: actor } = await requireRole(["owner", "payroll"]);
+  const ssn = String(fd.get("ssn") ?? "");
+  const result = await setEmployeeSsn(actor, employeeId, ssn);
+  if ("error" in result) return { error: result.error };
+  revalidatePath(`/admin/payroll/employees/${employeeId}`);
+  return { error: "", ok: "Saved." };
+}
+
+/** Deliberately a POST-backed server action (not a plain data fetch) so every reveal goes through the
+ * same role check and logging as everything else here — there is no lower-friction way to read this
+ * value. */
+export async function revealEmployeeSsnAction(employeeId: string, _p: SsnActionState, _fd: FormData): Promise<SsnActionState> {
+  const { email: actor } = await requireRole(["owner", "payroll"]);
+  const ssn = await revealEmployeeSsn(actor, employeeId);
+  if (!ssn) return { error: "No full SSN is on file for this employee." };
+  return { error: "", ssn };
+}
+
+export async function clearEmployeeSsnAction(employeeId: string, _p: SsnActionState, _fd: FormData): Promise<SsnActionState> {
+  const { email: actor } = await requireRole(["owner", "payroll"]);
+  await clearEmployeeSsn(actor, employeeId);
+  revalidatePath(`/admin/payroll/employees/${employeeId}`);
+  return { error: "", ok: "Removed." };
 }

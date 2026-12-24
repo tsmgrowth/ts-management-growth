@@ -10,6 +10,9 @@ const typeLabel: Record<string, string> = {
   pin_reset_locked: "Password-reset PIN locked",
   ai_injection_blocked: "Blocked AI prompt-injection attempt",
   quick_unlock_biometric_failed: "Failed Face ID/Touch ID quick-unlock attempt",
+  ssn_viewed: "Full SSN viewed",
+  ssn_updated: "Full SSN added or changed",
+  ssn_cleared: "Full SSN removed",
 };
 
 export function securityAlertEmail(input: {

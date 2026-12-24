@@ -3,6 +3,8 @@
 // about computing tax figures.
 import { db } from "./db";
 import { writeAudit } from "./audit";
+import { encryptField, decryptField } from "./vault";
+import { logSecurityEvent } from "./security-events";
 import {
   computePayrollItem,
   payPeriodsPerYear,
@@ -54,6 +56,9 @@ export async function loadActiveEmployees(): Promise<Employee[]> {
 
 export async function loadEmployee(id: string): Promise<Employee | null> {
   const { data } = await db().from("employees").select("*").eq("id", id).maybeSingle();
+  // The encrypted full SSN is never shipped to the client by this path — it's only ever read or written
+  // through the dedicated setEmployeeSsn/revealEmployeeSsn/clearEmployeeSsn functions below.
+  if (data) delete (data as Record<string, unknown>).ssn_full_enc;
   return (data as Employee | null) ?? null;
 }
 
@@ -283,3 +288,53 @@ export const markPayrollRunPaid = (actor: string, runId: string) =>
  * instead, so the paid record (and its audit trail) is never altered after the fact. */
 export const voidPayrollRun = (actor: string, runId: string) =>
   setStatus(actor, runId, ["draft", "pending_approval", "approved"], "void", { voided_at: new Date().toISOString() });
+
+// ---- full SSN vault (encrypted at the field level — see src/lib/vault.ts) ----
+// These three functions are the ONLY place the full SSN is ever encrypted, decrypted, or touched.
+// Nothing else in this file (or anywhere else) reads or writes the ssn_full_enc column directly, and
+// loadEmployee() above deliberately strips it before an employee row ever reaches a page or form.
+
+const ssnDigits = (v: string) => v.replace(/\D/g, "");
+
+/** A cheap existence check the UI can use to decide whether to show "add" or "reveal/remove" — never
+ * touches, decrypts, or returns the encrypted value itself. */
+export async function employeeHasFullSsn(employeeId: string): Promise<boolean> {
+  const { data } = await db().from("employees").select("ssn_full_enc").eq("id", employeeId).maybeSingle();
+  return !!(data as { ssn_full_enc: string | null } | null)?.ssn_full_enc;
+}
+
+/** Encrypts and stores the full SSN, and keeps the existing (unencrypted) ssn_last4 identification field
+ * in sync with it so the two never silently disagree. Every call is logged, both to the general audit
+ * trail and to the security event log, with who did it and when — never what the number was. */
+export async function setEmployeeSsn(actor: string, employeeId: string, ssn: string): Promise<{ ok: true } | { error: string }> {
+  const digits = ssnDigits(ssn);
+  if (digits.length !== 9) return { error: "Enter a full, 9-digit Social Security number." };
+  const ssn_full_enc = encryptField(digits);
+  const ssn_last4 = digits.slice(-4);
+  const { error } = await db().from("employees").update({ ssn_full_enc, ssn_last4 }).eq("id", employeeId);
+  if (error) return { error: "Could not save the SSN." };
+  await writeAudit(actor, "employee.ssn_updated", "employee", employeeId, {});
+  await logSecurityEvent({ type: "ssn_updated", severity: "info", actorTable: "admin_users", actorEmail: actor, detail: { employeeId } });
+  return { ok: true };
+}
+
+/** Decrypts and returns the full SSN for display. Every single reveal is logged — this is sensitive
+ * enough that "who looked at this and when" needs to be answerable even though looking at it, by an
+ * authorized role, is not itself wrongdoing. Returns null if no full SSN has been stored yet. */
+export async function revealEmployeeSsn(actor: string, employeeId: string): Promise<string | null> {
+  const { data } = await db().from("employees").select("ssn_full_enc").eq("id", employeeId).maybeSingle();
+  const enc = (data as { ssn_full_enc: string | null } | null)?.ssn_full_enc ?? null;
+  if (!enc) return null;
+  const digits = decryptField(enc);
+  await writeAudit(actor, "employee.ssn_viewed", "employee", employeeId, {});
+  await logSecurityEvent({ type: "ssn_viewed", severity: "info", actorTable: "admin_users", actorEmail: actor, detail: { employeeId } });
+  return `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`;
+}
+
+/** Removes the full SSN entirely (the last-4 identification field is left alone — there's no reason
+ * clearing the vault should also break everyday identification). */
+export async function clearEmployeeSsn(actor: string, employeeId: string): Promise<void> {
+  await db().from("employees").update({ ssn_full_enc: null }).eq("id", employeeId);
+  await writeAudit(actor, "employee.ssn_cleared", "employee", employeeId, {});
+  await logSecurityEvent({ type: "ssn_cleared", severity: "info", actorTable: "admin_users", actorEmail: actor, detail: { employeeId } });
+}
