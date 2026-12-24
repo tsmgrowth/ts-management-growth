@@ -14,7 +14,8 @@ export type SecurityEventType =
   | "login_failed"
   | "login_locked"
   | "pin_reset_failed"
-  | "pin_reset_locked";
+  | "pin_reset_locked"
+  | "ai_injection_blocked";
 
 // Only "warning"/"critical" events ever try to alert the owner — a single mistyped password shouldn't
 // land in their inbox, but an account actually getting locked out should. Capped at 5 emails/hour across

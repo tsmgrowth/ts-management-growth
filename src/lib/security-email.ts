@@ -8,6 +8,7 @@ const typeLabel: Record<string, string> = {
   login_locked: "Account locked",
   pin_reset_failed: "Failed security PIN attempt",
   pin_reset_locked: "Password-reset PIN locked",
+  ai_injection_blocked: "Blocked AI prompt-injection attempt",
 };
 
 export function securityAlertEmail(input: {
