@@ -7,6 +7,8 @@ import { loginCodeEmail } from "@/lib/invoice-email";
 import { activationEmail } from "@/lib/account-email";
 import { hashCode, lookupClientAccount, newCode, sameHash, startClientSession, startSession, startWorkerSession } from "@/lib/session";
 import { clearFailedLogins, findStaffByEmail, isLocked, issueActivation, recordFailedLogin, verifyPassword } from "@/lib/staff";
+import { isValidPin } from "@/lib/password";
+import { trustThisDevice, trustedDeviceEmail, verifyQuickUnlockPin } from "@/lib/quick-unlock";
 
 export type LoginState =
   | { step: "email"; email: string; message: string }
@@ -68,6 +70,7 @@ export async function login(prev: LoginState, fd: FormData): Promise<LoginState>
       return fail("Incorrect email or password.");
     }
     await clearFailedLogins(staff);
+    await trustThisDevice(staff.email);
     if (staff.table === "admin_users") {
       await startSession(staff.email);
       redirect("/admin");
@@ -98,4 +101,31 @@ export async function login(prev: LoginState, fd: FormData): Promise<LoginState>
   await d.from("admin_codes").update({ used: true }).eq("id", row.id);
   await startClientSession(client.email);
   redirect("/portal");
+}
+
+export type QuickUnlockPinState = { error: string };
+
+/** The PIN-fallback quick-unlock path, offered only on a device already trusted for this exact email
+ * (set the first time that account completed a real full sign-in here) — never reachable from a device
+ * the real person hasn't used before, so a PIN learned some other way still isn't enough on its own. */
+export async function quickUnlockWithPin(_prev: QuickUnlockPinState, fd: FormData): Promise<QuickUnlockPinState> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const pin = String(fd.get("pin") ?? "").replace(/\D/g, "").slice(0, 6);
+
+  const trusted = await trustedDeviceEmail();
+  if (!trusted || trusted !== email) return { error: "Quick unlock isn't available on this device. Use your password instead." };
+  if (!isValidPin(pin)) return { error: "Enter your 6-digit PIN." };
+
+  const staff = await findStaffByEmail(email);
+  if (!staff || !staff.resetPinHash) return { error: "Quick unlock isn't set up for this account." };
+  const ok = await verifyQuickUnlockPin(staff, pin);
+  if (!ok) return { error: "That PIN is not correct." };
+
+  if (staff.table === "admin_users") {
+    await startSession(staff.email);
+    redirect("/admin");
+  } else {
+    await startWorkerSession(staff.email);
+    redirect("/workspace");
+  }
 }

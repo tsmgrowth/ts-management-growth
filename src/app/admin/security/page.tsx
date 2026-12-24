@@ -14,6 +14,7 @@ const typeLabel: Record<string, string> = {
   pin_reset_failed: "Failed security PIN attempt",
   pin_reset_locked: "Password-reset PIN locked",
   ai_injection_blocked: "Blocked AI prompt-injection attempt",
+  quick_unlock_biometric_failed: "Failed Face ID/Touch ID quick-unlock attempt",
 };
 
 const severityStyle: Record<string, string> = {
