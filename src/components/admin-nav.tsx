@@ -24,6 +24,7 @@ export async function AdminNav() {
           <Link href="/admin/customers" className="hover:underline">Customers</Link>
           <Link href="/admin/invoices" className="hover:underline">Invoices</Link>
           <Link href="/admin/payroll" className="hover:underline">Payroll</Link>
+          <Link href="/admin/assistant" className="hover:underline">Assistant</Link>
           {ctx?.role === "owner" && <Link href="/admin/team" className="hover:underline">Team</Link>}
           {ctx?.role === "owner" && <Link href="/admin/security" className="hover:underline">Security</Link>}
           <Link href="/admin/customers/new" className="hover:underline">New customer</Link>

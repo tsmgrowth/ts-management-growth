@@ -22,6 +22,7 @@ const typeLabel: Record<string, string> = {
   document_upload_rejected: "Client document upload rejected",
   document_downloaded: "Client document downloaded",
   document_deleted: "Client document deleted",
+  ai_assistant_used: "AI assistant used",
 };
 
 const severityStyle: Record<string, string> = {
