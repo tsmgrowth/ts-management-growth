@@ -53,6 +53,32 @@ export async function forgetThisDevice(): Promise<void> {
   (await cookies()).delete(TRUST_COOKIE);
 }
 
+const NUDGE_COOKIE = "tsmg_nudge_pending";
+const NUDGE_TTL_MS = 10 * 60 * 1000; // 10 minutes — just long enough to land on the post-login page
+
+/** Call this right after trustThisDevice() establishes trust on a device that wasn't trusted before —
+ * flags the very next page load to offer turning on Face ID/Touch ID right then, instead of making the
+ * person find their way to Account settings separately. Not signed/sensitive: this cookie only decides
+ * whether a one-time UI nudge shows, never whether anyone is authenticated. */
+export async function markQuickUnlockNudgePending(): Promise<void> {
+  (await cookies()).set(NUDGE_COOKIE, "1", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: NUDGE_TTL_MS / 1000,
+  });
+}
+
+/** Reads AND clears the one-time nudge flag in a single call, so the banner can only ever show once per
+ * new-device sign-in, no matter how many pages get loaded afterward. */
+export async function consumeQuickUnlockNudge(): Promise<boolean> {
+  const c = await cookies();
+  const present = c.get(NUDGE_COOKIE)?.value === "1";
+  if (present) c.delete(NUDGE_COOKIE);
+  return present;
+}
+
 /** The PIN-fallback quick-unlock check. Deliberately reuses the exact same PIN and the exact same
  * rate-limiting already used to authorize a password reset (src/lib/staff.ts's verifyResetPin) — one PIN
  * to remember, not two — so failed attempts here count toward, and are already logged by, the same

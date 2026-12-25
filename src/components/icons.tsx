@@ -26,4 +26,19 @@ export const Qr = (p: P) => (
   </svg>
 );
 
+// The iOS/Safari "Share" glyph (square with an arrow pointing up out of it) — used only to point out
+// where that button actually is on screen, since "tap the Share icon" means little without a picture.
+export const ShareIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M12 3v12M8 7l4-4 4 4" />
+    <path d="M5 11v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+  </svg>
+);
+export const SquarePlus = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="4" />
+    <path d="M12 8v8M8 12h8" />
+  </svg>
+);
+
 export const icons = { spark: Spark, building: Building, shield: Shield, repeat: Repeat } as const;

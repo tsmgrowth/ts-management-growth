@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ShareIcon, SquarePlus, Check } from "./icons";
 
 // Chrome/Edge/Android fire this event when the page qualifies for installation; it's not in TypeScript's
 // standard DOM types since it's a non-standard (though widely supported) browser API.
@@ -13,12 +14,15 @@ const DISMISS_KEY = "tsmg_install_dismissed";
 
 /** Shown once, right after sign-in, on every portal (admin/workspace/client) so each kind of account
  * gets the same nudge to add the app to their device. On Chrome/Android/Edge this offers a real one-tap
- * install button; Safari on iOS never exposes that API, so there it's just the manual "Share > Add to
- * Home Screen" instructions instead. Dismissing it is remembered per-device (not account-wide) so it
- * never nags again on a device someone has already decided not to install on. */
+ * install button; Safari (and any other browser on iOS, since "Add to Home Screen" lives in the OS-level
+ * Share sheet either way) never exposes that one-tap API, so there it instead expands a short, visual
+ * step-by-step guide right in the banner — no need to already know what "the Share icon" means or go
+ * hunting for it. Dismissing it is remembered per-device (not account-wide) so it never nags again on a
+ * device someone has already decided not to install on. */
 export function InstallPrompt() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [showIosHint, setShowIosHint] = useState(false);
+  const [showIosGuide, setShowIosGuide] = useState(false);
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
@@ -73,22 +77,44 @@ export function InstallPrompt() {
 
   return (
     <div className="border-b border-line bg-mist">
-      <div className="container-x flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
-        <span className="text-ink">
-          {installEvent
-            ? "Add this to your home screen for quick, one-tap access next time."
-            : "Add this to your Home Screen: tap the Share icon, then \u201cAdd to Home Screen.\u201d"}
-        </span>
-        <span className="flex items-center gap-3">
-          {installEvent && (
-            <button onClick={install} className="btn btn-primary !px-4 !py-1.5 !text-sm">
-              Install
+      <div className="container-x py-2.5 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-ink">
+            {installEvent ? "Add this to your home screen for quick, one-tap access next time." : "Install this app on your iPhone or iPad for one-tap access."}
+          </span>
+          <span className="flex items-center gap-3">
+            {installEvent && (
+              <button onClick={install} className="btn btn-primary !px-4 !py-1.5 !text-sm">
+                Install
+              </button>
+            )}
+            {showIosHint && !installEvent && (
+              <button onClick={() => setShowIosGuide((v) => !v)} className="btn btn-primary !px-4 !py-1.5 !text-sm">
+                {showIosGuide ? "Hide steps" : "Show me how"}
+              </button>
+            )}
+            <button onClick={dismiss} className="font-medium text-muted underline">
+              Not now
             </button>
-          )}
-          <button onClick={dismiss} className="font-medium text-muted underline">
-            Not now
-          </button>
-        </span>
+          </span>
+        </div>
+
+        {showIosGuide && (
+          <ol className="mt-3 grid gap-3 border-t border-line pt-3 sm:grid-cols-3">
+            <li className="flex items-start gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"><ShareIcon className="h-4 w-4" /></span>
+              <span className="text-ink">Tap the <strong>Share</strong> button in your browser&rsquo;s toolbar.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"><SquarePlus className="h-4 w-4" /></span>
+              <span className="text-ink">Scroll down and tap <strong>Add to Home Screen</strong>.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"><Check className="h-4 w-4" /></span>
+              <span className="text-ink">Tap <strong>Add</strong> in the top right to finish.</span>
+            </li>
+          </ol>
+        )}
       </div>
     </div>
   );

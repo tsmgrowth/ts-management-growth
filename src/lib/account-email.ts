@@ -44,3 +44,20 @@ export function passwordChangedEmail(name: string) {
     html: shell({ preheader: "Confirming your password was changed.", hero, body, footNote: "Security notice." }),
   };
 }
+
+/** Sent every time a password sign-in trusts a device that hasn't signed into this account before —
+ * purely informational (nothing is blocked), the same idea as the "new sign-in" notice most accounts
+ * send. Deliberately not sent for the routine, same-device case, so a person who signs in from their own
+ * phone and laptop every day doesn't get an email every time. */
+export function newDeviceEmail(name: string, device: string, when: string) {
+  const hero = `${pill("SECURITY")}<div style="margin-top:16px;font:800 30px/1.15 ${FONT};color:#ffffff;letter-spacing:-0.02em;">New device signed in</div>`;
+  const body = `
+    <div style="font:400 16px/1.6 ${FONT};color:${C.ink};">Hi ${esc(name)} &mdash; your TS Management Growth account was just signed into from a device we haven't seen before: <strong>${esc(device)}</strong>, ${esc(when)}.</div>
+    <div style="margin-top:16px;font:400 14px/1.6 ${FONT};color:${C.ink};">If this was you, no action is needed &mdash; you can keep using quick unlock (Face ID, Touch ID or your PIN) on that device from now on.</div>
+    <div style="margin-top:16px;font:400 14px/1.6 ${FONT};color:${C.muted};">If this wasn't you, change your password right away at <a href="${esc(SITE)}/account" style="color:${C.b700};">${esc(SITE)}/account</a> and contact the owner.</div>`;
+  return {
+    subject: "New device signed in to your TS Management Growth account",
+    text: `Your account was just signed into from a new device: ${device}, ${when}. If this wasn't you, change your password right away.`,
+    html: shell({ preheader: "A new device just signed in to your account.", hero, body, footNote: "Security notice." }),
+  };
+}
