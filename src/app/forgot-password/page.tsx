@@ -1,4 +1,5 @@
 import { PageHero, Section } from "@/components/page-shell";
+import { AuthNav } from "@/components/auth-nav";
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +8,7 @@ export const metadata = { title: "Forgot password", robots: { index: false, foll
 export default function Page() {
   return (
     <>
+      <AuthNav />
       <PageHero
         crumbs={[{ label: "Sign in", href: "/login" }, { label: "Forgot password" }]}
         title="Forgot your password?"

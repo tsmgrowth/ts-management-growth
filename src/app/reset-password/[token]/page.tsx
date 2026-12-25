@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHero, Section } from "@/components/page-shell";
+import { AuthNav } from "@/components/auth-nav";
 import { ResetPasswordForm } from "@/components/reset-password-form";
 import { consumeResetToken } from "@/lib/staff";
 
@@ -13,6 +14,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   if (!row) {
     return (
       <>
+        <AuthNav />
         <PageHero crumbs={[{ label: "Reset password" }]} title="This link has expired" />
         <Section>
           <div className="mx-auto max-w-md card">
@@ -28,6 +30,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
 
   return (
     <>
+      <AuthNav />
       <PageHero crumbs={[{ label: "Reset password" }]} title={`Reset your password, ${row.name}`} />
       <Section><div className="mx-auto max-w-md"><ResetPasswordForm token={token} /></div></Section>
     </>
