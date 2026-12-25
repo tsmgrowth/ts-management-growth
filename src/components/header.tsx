@@ -71,7 +71,10 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link href="/login" className="hidden whitespace-nowrap rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink hover:bg-mist sm:inline-flex">
+          {/* Always visible, even on the smallest phones -- this used to be sm:inline-flex only, which
+              hid it below the 640px breakpoint (i.e. on every phone in portrait), leaving nothing but
+              the menu icon up top and "Log in" reachable only by opening the hamburger menu first. */}
+          <Link href="/login" className="inline-flex whitespace-nowrap rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink hover:bg-mist">
             Log in
           </Link>
           <Link href="/contact" className="btn btn-primary hidden whitespace-nowrap !px-5 !py-2.5 !text-[0.95rem] sm:inline-flex">
