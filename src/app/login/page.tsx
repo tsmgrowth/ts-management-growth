@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageHero, Section } from "@/components/page-shell";
+import { AuthNav } from "@/components/auth-nav";
 import { getAdmin, getClient, getWorker } from "@/lib/session";
 import { trustedDeviceEmail } from "@/lib/quick-unlock";
 import { LoginForm } from "./login-form";
@@ -18,6 +19,7 @@ export default async function Page() {
   const trusted = await trustedDeviceEmail();
   return (
     <>
+      <AuthNav />
       <PageHero
         crumbs={[{ label: "Sign in" }]}
         title="Sign in"
