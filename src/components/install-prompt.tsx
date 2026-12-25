@@ -107,13 +107,18 @@ export function InstallPrompt() {
             </li>
             <li className="flex items-start gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"><SquarePlus className="h-4 w-4" /></span>
-              <span className="text-ink">Scroll down and tap <strong>Add to Home Screen</strong>.</span>
+              <span className="text-ink">Ignore the row of names/devices at the top (that&rsquo;s AirDrop, not this) &mdash; scroll down the list and tap <strong>Add to Home Screen</strong>.</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"><Check className="h-4 w-4" /></span>
               <span className="text-ink">Tap <strong>Add</strong> in the top right to finish.</span>
             </li>
           </ol>
+        )}
+        {showIosGuide && (
+          <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
+            See a screen that says &ldquo;No devices found&rdquo; or asks you to sign in on another device? That&rsquo;s Apple&rsquo;s AirDrop screen, not part of this &mdash; tap Close and try again, this time scrolling down to <strong>Add to Home Screen</strong> instead.
+          </p>
         )}
       </div>
     </div>
