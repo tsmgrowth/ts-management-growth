@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PathFinder } from "@/components/path-finder";
-import { Arrow, Check, Clock, Folder, Shield, Star, Target } from "@/components/icons";
-import { company, faqs, getService, groups, priceLabel, processSteps, services } from "@/lib/site";
+import { Arrow, Check, Shield } from "@/components/icons";
+import { company, faqs, getService, groups, priceLabel, services } from "@/lib/site";
 
 const quickStart = [
   { title: "Tell us what you need", text: "A short form. No account, no jargon." },
@@ -11,13 +11,6 @@ const quickStart = [
 const priceStrip = ["llc-essentials", "llc-filing", "ein-assistance", "corporation-formation"]
   .map((slug) => getService(slug))
   .filter((s): s is NonNullable<typeof s> => !!s);
-
-const values = [
-  { icon: Star, title: "Professional", text: "Business services delivered with professionalism and attention to detail." },
-  { icon: Folder, title: "Organized", text: "Business information and responsibilities kept structured and accessible." },
-  { icon: Clock, title: "Convenient", text: "Administrative services designed around the needs of today's business owner." },
-  { icon: Target, title: "Reliable", text: "Consistent support that keeps business responsibilities moving forward." },
-];
 
 export default function Home() {
   return (
@@ -33,7 +26,7 @@ export default function Home() {
               Starting an LLC? <span className="bg-gradient-to-r from-brand-600 to-sky bg-clip-text text-transparent">We handle the paperwork.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-              Formation, EIN, annual reports and ongoing admin — handled for you, with transparent pricing and nothing done until you approve it.
+              We file your LLC paperwork, get your EIN, and keep your annual reports on time. You see the price up front. Nothing happens until you say go.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/services/llc-filing" className="btn btn-primary">Start My LLC — From $99 <Arrow className="h-5 w-5" /></Link>
@@ -73,20 +66,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container-x py-16 sm:py-24" aria-labelledby="how">
-        <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">How it works</p>
-        <h2 id="how" className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Five clear steps, no surprises.</h2>
-        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {processSteps.map((s, i) => (
-            <li key={s.title} className="card !p-5">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-navy-900 text-sm font-semibold text-white">{i + 1}</span>
-              <p className="mt-4 font-semibold">{s.title}</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       <section className="bg-mist py-16 sm:py-24" aria-labelledby="svc">
         <div className="container-x">
           <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">Services</p>
@@ -113,28 +92,12 @@ export default function Home() {
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="card !border-brand-600/30 !bg-gradient-to-br from-white to-mist">
             <h2 id="scope" className="flex items-center gap-2 text-xl font-semibold"><Shield className="h-6 w-6 text-brand-600" /> What we do</h2>
-            <p className="mt-3 leading-relaxed text-muted">Administrative support: navigating filing systems, entering the information you provide, tracking statuses and deadlines, and keeping your records organized.</p>
+            <p className="mt-3 leading-relaxed text-muted">We fill out your paperwork, file it, track deadlines, and keep your records organized — using the information you give us.</p>
           </div>
           <div className="card">
-            <h2 className="text-xl font-semibold">What we do not do</h2>
-            <p className="mt-3 leading-relaxed text-muted">We do not provide legal advice, legal representation, tax advice, accounting advice, or legal document drafting. When you need a professional opinion, we encourage you to consult a qualified professional.</p>
+            <h2 className="text-xl font-semibold">What we don&rsquo;t do</h2>
+            <p className="mt-3 leading-relaxed text-muted">We&rsquo;re not lawyers or accountants. We don&rsquo;t give legal advice, tax advice, or draft legal documents. For that, talk to a licensed professional.</p>
           </div>
-        </div>
-      </section>
-
-      <section className="bg-navy-950 py-16 text-white sm:py-24" aria-labelledby="std">
-        <div className="container-x">
-          <p className="text-sm font-semibold uppercase tracking-wider text-glow">Our standard</p>
-          <h2 id="std" className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Built to keep the administrative side simple.</h2>
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {values.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-3xl border border-white/10 bg-white/[0.05] p-6">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-glow"><Icon className="h-6 w-6" /></span>
-                <p className="mt-4 text-lg font-semibold">{title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-white/75">{text}</p>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
