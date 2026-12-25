@@ -58,7 +58,10 @@ body {
     @apply inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-3.5 py-1.5 text-sm font-medium text-brand-700 backdrop-blur;
   }
   .card {
-    @apply rounded-3xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(11,27,59,0.04),0_12px_32px_-16px_rgba(11,27,59,0.12)];
+    /* Slightly stronger border + shadow than a bare border-line gives on its own, so cards read as
+       raised surfaces instead of blending into the white page behind them. Same color palette, just
+       more definition (a touch darker border, a touch more shadow opacity/spread). */
+    @apply rounded-3xl border border-[#d4dcec] bg-white p-6 shadow-[0_2px_4px_rgba(11,27,59,0.07),0_18px_40px_-16px_rgba(11,27,59,0.24)];
   }
   .container-x {
     @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
