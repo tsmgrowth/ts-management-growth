@@ -9,7 +9,7 @@ export function PortalNav({ name }: { name: string }) {
       <div className="container-x flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
         <span className="flex items-center gap-3">
           <LogoMark light />
-          <strong className="text-base font-semibold text-white/70">Client portal</strong>
+          <strong className="text-base font-semibold text-white/70">My Portal</strong>
         </span>
         <span className="ml-auto flex items-center gap-4">
           <span className="text-xs text-white/60">{name}</span>

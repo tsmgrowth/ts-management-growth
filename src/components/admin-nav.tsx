@@ -13,7 +13,7 @@ export async function AdminNav() {
       <div className="container-x flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
         <span className="flex items-center gap-3">
           <LogoMark light />
-          <strong className="text-base font-semibold text-white/70">Admin portal</strong>
+          <strong className="text-base font-semibold text-white/70">My Admin</strong>
         </span>
         <nav aria-label="Admin" className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <Link href="/admin" className="hover:underline">Dashboard</Link>
