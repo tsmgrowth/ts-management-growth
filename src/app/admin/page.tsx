@@ -2,6 +2,9 @@ import Link from "next/link";
 import { PageHero, Section } from "@/components/page-shell";
 import { AdminNav } from "@/components/admin-nav";
 import { GoalForm } from "@/components/goal-form";
+import { QuickUnlockNudge } from "@/components/quick-unlock-nudge";
+import { consumeQuickUnlockNudge } from "@/lib/quick-unlock";
+import { listCredentials } from "@/lib/webauthn";
 import { db } from "@/lib/db";
 import { getAdminContext, requireAdmin } from "@/lib/session";
 import { invoiceLabel, type Customer, type Invoice } from "@/lib/invoices";
@@ -183,11 +186,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const { denied } = await searchParams;
   const role = ctx?.role;
 
+  // Only bother checking for an existing credential when the nudge might actually show — this read
+  // happens on literally every dashboard load otherwise, for a banner that's almost never relevant.
+  const nudgePending = await consumeQuickUnlockNudge();
+  const showNudge = nudgePending && ctx ? (await listCredentials(ctx.email)).length === 0 : false;
+
   return (
     <>
       <AdminNav />
       <PageHero crumbs={[{ label: "Admin" }]} title="Dashboard" />
       <Section className="space-y-12">
+        {showNudge && <QuickUnlockNudge />}
         {denied && (
           <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             Your account&rsquo;s role doesn&rsquo;t have access to that section.

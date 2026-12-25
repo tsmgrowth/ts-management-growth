@@ -24,7 +24,8 @@ export type SecurityEventType =
   | "document_upload_rejected"
   | "document_downloaded"
   | "document_deleted"
-  | "ai_assistant_used";
+  | "ai_assistant_used"
+  | "new_device_trusted";
 
 // Only "warning"/"critical" events ever try to alert the owner — a single mistyped password shouldn't
 // land in their inbox, but an account actually getting locked out should. Capped at 5 emails/hour across

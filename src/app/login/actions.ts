@@ -4,11 +4,14 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { loginCodeEmail } from "@/lib/invoice-email";
-import { activationEmail } from "@/lib/account-email";
+import { activationEmail, newDeviceEmail } from "@/lib/account-email";
 import { hashCode, lookupClientAccount, newCode, sameHash, startClientSession, startSession, startWorkerSession } from "@/lib/session";
 import { clearFailedLogins, findStaffByEmail, isLocked, issueActivation, recordFailedLogin, verifyPassword } from "@/lib/staff";
 import { isValidPin } from "@/lib/password";
-import { trustThisDevice, trustedDeviceEmail, verifyQuickUnlockPin } from "@/lib/quick-unlock";
+import { trustThisDevice, trustedDeviceEmail, markQuickUnlockNudgePending, verifyQuickUnlockPin } from "@/lib/quick-unlock";
+import { deviceLabelFromUA } from "@/lib/device-label";
+import { logSecurityEvent } from "@/lib/security-events";
+import { headers } from "next/headers";
 
 export type LoginState =
   | { step: "email"; email: string; message: string }
@@ -70,7 +73,20 @@ export async function login(prev: LoginState, fd: FormData): Promise<LoginState>
       return fail("Incorrect email or password.");
     }
     await clearFailedLogins(staff);
+
+    // A device is "new" here if this browser wasn't already trusted for this exact email — never true
+    // for someone who already uses quick-unlock day to day, so this never fires on the routine case.
+    const alreadyTrusted = (await trustedDeviceEmail()) === staff.email;
     await trustThisDevice(staff.email);
+    if (!alreadyTrusted) {
+      await markQuickUnlockNudgePending();
+      const device = deviceLabelFromUA((await headers()).get("user-agent") ?? "");
+      await logSecurityEvent({ type: "new_device_trusted", severity: "info", actorEmail: staff.email, actorTable: staff.table, detail: { device } });
+      const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+      const r = await sendMail({ to: staff.email, ...newDeviceEmail(staff.name, device, `${when} ET`) });
+      if (!r.ok) console.error("new-device email failed:", r.error);
+    }
+
     if (staff.table === "admin_users") {
       await startSession(staff.email);
       redirect("/admin");

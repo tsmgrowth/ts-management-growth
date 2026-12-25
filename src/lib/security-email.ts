@@ -18,6 +18,7 @@ const typeLabel: Record<string, string> = {
   document_downloaded: "Client document downloaded",
   document_deleted: "Client document deleted",
   ai_assistant_used: "AI assistant used",
+  new_device_trusted: "New device signed in",
 };
 
 export function securityAlertEmail(input: {
