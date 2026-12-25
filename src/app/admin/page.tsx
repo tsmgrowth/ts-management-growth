@@ -194,7 +194,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   return (
     <>
       <AdminNav />
-      <PageHero crumbs={[{ label: "Admin" }]} title="Dashboard" />
+      <PageHero crumbs={[{ label: "Admin" }]} title={`Welcome back, ${ctx?.name ?? "there"}`} />
       <Section className="space-y-12">
         {showNudge && <QuickUnlockNudge />}
         {denied && (
