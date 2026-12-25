@@ -17,5 +17,13 @@ export const Doc = (p: P) => (<svg {...base} {...p}><path d="M7 3h7l5 5v13H7V3zM
 export const Target = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" /></svg>);
 export const Clock = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
 export const Star = (p: P) => (<svg {...base} {...p}><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z" /></svg>);
+export const Qr = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <path d="M6 6h1M17 6h1M6 17h1M14 14h3v3h-3zM14 20h3M20 14v3M20 20h.01" />
+  </svg>
+);
 
 export const icons = { spark: Spark, building: Building, shield: Shield, repeat: Repeat } as const;

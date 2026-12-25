@@ -5,6 +5,7 @@ import "./globals.css";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { MobileCta } from "@/components/mobile-cta";
+import { AppUpdater } from "@/components/app-updater";
 import { company, launch } from "@/lib/site";
 
 // Display fonts used only for the brand mark (logo). Body copy stays on Geist for readability.
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" className="flex-1">{children}</main>
         <Footer />
         <MobileCta />
+        <AppUpdater buildId={process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || "dev"} />
       </body>
     </html>
   );
