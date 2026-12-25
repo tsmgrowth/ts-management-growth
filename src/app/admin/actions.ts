@@ -3,12 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { endSession, newToken, requireAdmin } from "@/lib/session";
+import { endSession, newToken, requireAdmin, requireRole } from "@/lib/session";
 import { loadById } from "@/lib/invoices";
 import { isLeadStatus } from "@/lib/leads";
 import { sendMail } from "@/lib/mail";
 import { invoiceEmail, paidOwnerEmail } from "@/lib/invoice-email";
 import { toCents } from "@/lib/money";
+import { setCurrentGoal } from "@/lib/goals";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const t = (v: FormDataEntryValue | null, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -194,5 +195,15 @@ export async function voidInvoice(id: string): Promise<ActionState> {
   const { error } = await db().from("invoices").update({ status: "void" }).eq("id", id).neq("status", "paid");
   if (error) return { error: "Could not void the invoice." };
   revalidatePath(`/admin/invoices/${id}`);
+  return { error: "" };
+}
+
+export async function setMonthlyGoal(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const { email: actor } = await requireRole(["owner"]);
+  const cents = toCents(t(fd.get("goal"), 20) || "");
+  if (cents === null) return { error: "Enter a valid goal amount." };
+  const result = await setCurrentGoal(actor, cents);
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/admin");
   return { error: "" };
 }
