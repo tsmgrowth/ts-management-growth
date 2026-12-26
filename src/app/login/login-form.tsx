@@ -16,7 +16,7 @@ export function LoginForm() {
       {state.step === "email" && (
         <div>
           <label htmlFor="email" className={labelCls}>Email</label>
-          <input id="email" name="email" type="email" autoComplete="email" required className={inputCls} />
+          <input id="email" name="email" type="email" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} required className={inputCls} />
         </div>
       )}
 
@@ -25,7 +25,10 @@ export function LoginForm() {
           <input type="hidden" name="email" value={state.email} />
           <div>
             <label htmlFor="password" className={labelCls}>Password</label>
-            <input id="password" name="password" type="password" autoComplete="current-password" required className={inputCls} />
+            {/* Some mobile keyboards auto-capitalize the first letter of a plain text field even when
+                it's type="password" -- explicit off attributes make sure a password typed correctly
+                never gets silently mangled before it's submitted. */}
+            <input id="password" name="password" type="password" autoComplete="current-password" autoCapitalize="off" autoCorrect="off" spellCheck={false} required className={inputCls} />
           </div>
           <Link href="/forgot-password" className="inline-block text-sm font-semibold text-brand-700 underline">Forgot your password?</Link>
         </>
