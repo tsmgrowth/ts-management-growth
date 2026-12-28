@@ -1,16 +1,19 @@
 import { C, FONT, SITE, button, esc, pill, shell } from "./email";
 
-/** Sent when a staff (admin or employee) account is created, so the person can set their own password
- * and security PIN for the first time. Link is valid for 7 days. */
-export function activationEmail(name: string, employeeNumber: string, link: string) {
-  const hero = `${pill("ACCOUNT CREATED")}<div style="margin-top:16px;font:800 30px/1.15 ${FONT};color:#ffffff;letter-spacing:-0.02em;">Welcome, ${esc(name)}.</div><div style="margin-top:10px;font:400 15px/1.5 ${FONT};color:#c3d1ec;">Your employee number is ${esc(employeeNumber)}. Set your password and security PIN to finish setting up your account.</div>`;
+/** Sent when a staff (admin or employee) account is created, or when an existing client account gets its
+ * very first password set up (employeeNumber is null for clients — they don't have one), so the person
+ * can set their own password and security PIN for the first time. Link is valid for 7 days. */
+export function activationEmail(name: string, employeeNumber: string | null, link: string) {
+  const employeeLine = employeeNumber ? `Your employee number is ${esc(employeeNumber)}. ` : "";
+  const employeeLineText = employeeNumber ? `Your employee number is ${employeeNumber}. ` : "";
+  const hero = `${pill("ACCOUNT CREATED")}<div style="margin-top:16px;font:800 30px/1.15 ${FONT};color:#ffffff;letter-spacing:-0.02em;">Welcome, ${esc(name)}.</div><div style="margin-top:10px;font:400 15px/1.5 ${FONT};color:#c3d1ec;">${employeeLine}Set your password and security PIN to finish setting up your account.</div>`;
   const body = `
     <div style="font:400 16px/1.6 ${FONT};color:${C.ink};">An account has been created for you. Use the button below to choose your own password and a 6-digit security PIN &mdash; the PIN is only used if you ever need to reset your password, so keep it to yourself.</div>
     <div style="margin-top:24px;">${button(link, "Set up my account")}</div>
     <div style="margin-top:16px;font:400 13px/1.6 ${FONT};color:${C.muted};">This link expires in 7 days and can only be used once. If you weren't expecting this, you can ignore this email.</div>`;
   return {
     subject: "Set up your TS Management Growth account",
-    text: `Welcome. Your employee number is ${employeeNumber}. Set up your account (password + security PIN): ${link}\nThis link expires in 7 days.`,
+    text: `Welcome. ${employeeLineText}Set up your account (password + security PIN): ${link}\nThis link expires in 7 days.`,
     html: shell({ preheader: "Set your password and security PIN to finish setting up your account.", hero, body, footNote: "Account setup." }),
   };
 }

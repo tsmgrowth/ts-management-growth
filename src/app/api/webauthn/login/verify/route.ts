@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { trustedDeviceEmail } from "@/lib/quick-unlock";
 import { finishAuthentication } from "@/lib/webauthn";
-import { startSession, startWorkerSession } from "@/lib/session";
+import { startClientSession, startSession, startWorkerSession } from "@/lib/session";
 
 /** Step 2 of signing in with an already-enrolled device. Same trusted-device gate as the options step —
  * re-checked here too, independently, rather than trusting that the earlier check still holds. */
@@ -20,6 +20,10 @@ export async function POST(req: Request) {
   if (result.table === "admin_users") {
     await startSession(email);
     return NextResponse.json({ ok: true, redirect: "/admin" });
+  }
+  if (result.table === "customers") {
+    await startClientSession(email);
+    return NextResponse.json({ ok: true, redirect: "/portal" });
   }
   await startWorkerSession(email);
   return NextResponse.json({ ok: true, redirect: "/workspace" });

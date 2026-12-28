@@ -8,6 +8,8 @@ import { loadById } from "@/lib/invoices";
 import { isLeadStatus } from "@/lib/leads";
 import { sendMail } from "@/lib/mail";
 import { invoiceEmail, paidOwnerEmail } from "@/lib/invoice-email";
+import { activationEmail } from "@/lib/account-email";
+import { getStaffRow, issueActivation } from "@/lib/staff";
 import { toCents } from "@/lib/money";
 import { setCurrentGoal } from "@/lib/goals";
 
@@ -45,6 +47,17 @@ export async function createCustomer(_p: ActionState, fd: FormData): Promise<Act
   if (leadId && /^[0-9a-f-]{36}$/i.test(leadId)) {
     await db().from("consultation_requests").update({ status: "converted", converted_customer_id: data.id }).eq("id", leadId);
   }
+
+  // Sends the same "set up your account" link a new staff member gets — the client sets their own
+  // password and security PIN right away, rather than waiting for a first login attempt to trigger it.
+  const row = await getStaffRow("customers", data.id);
+  const sent = row ? await issueActivation(row) : { tooSoon: true as const };
+  if ("token" in sent) {
+    const link = `${process.env.SITE_URL || ""}/activate/${sent.token}`;
+    const r = await sendMail({ to: c.email, ...activationEmail(c.name, null, link) });
+    if (!r.ok) console.error("activation email failed:", r.error);
+  }
+
   redirect(`/admin/customers/${data.id}`);
 }
 

@@ -23,7 +23,7 @@ export default async function Page() {
       <PageHero
         crumbs={[{ label: "Sign in" }]}
         title="Sign in"
-        lead="One sign-in for everyone. Staff sign in with a password; clients get a one-time emailed code. Enter your email to continue — where it takes you depends on who you are."
+        lead="One sign-in for everyone, with a password (plus Face ID, Touch ID or a quick PIN once this device is trusted). Enter your email to continue — where it takes you depends on who you are."
       />
       <Section>
         <div className="mx-auto max-w-md space-y-4">

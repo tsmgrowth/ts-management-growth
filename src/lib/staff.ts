@@ -1,25 +1,29 @@
-// Shared password/PIN/activation/reset logic for both "staff" account tables: admin_users (owner, hr,
-// payroll, support — they land in /admin) and employees (every hired worker's payroll record — they
-// land in /workspace). Client accounts (customers table) are unrelated to any of this: they still sign
-// in with the original emailed one-time code, not a password, since that was never asked to change.
+// Shared password/PIN/activation/reset logic for all three account tables: admin_users (owner, hr,
+// payroll, support — they land in /admin), employees (every hired worker's payroll record — they land
+// in /workspace), and customers (every client — they land in /portal). All three sign in the same way:
+// password first, Face ID/Touch ID or the 6-digit security PIN as quick re-entry on a device already
+// trusted, and email used only to deliver an activation link (first password setup) or a password-reset
+// link — never a routine login code.
 //
-// Both staff tables share the same new columns (see supabase_migration_staff_login.sql):
+// admin_users and employees share the same new columns (see supabase_migration_staff_login.sql):
 //   employee_number, password_hash, password_set_at, reset_pin_hash, reset_pin_set_at,
 //   failed_login_attempts, locked_until, activation_token_hash, activation_token_expires_at,
 //   activation_last_sent_at, reset_token_hash, reset_token_expires_at, reset_attempts, reset_locked_until
+// customers has the same set MINUS employee_number, which doesn't apply to a client (see
+// supabase_migration_customer_login.sql) — customers.employeeNumber is always null in a StaffRow.
 import { db } from "./db";
 import { adminEmail, hashToken, newToken, type AdminRole } from "./session";
 import { hashSecret, verifySecret } from "./password";
 import { logSecurityEvent } from "./security-events";
 
-export type StaffTable = "admin_users" | "employees";
+export type StaffTable = "admin_users" | "employees" | "customers";
 
 export type StaffRow = {
   table: StaffTable;
   id: string;
   email: string;
   name: string;
-  role: AdminRole | "worker";
+  role: AdminRole | "worker" | "client";
   employeeNumber: string | null;
   passwordHash: string | null;
   resetPinHash: string | null;
@@ -40,6 +44,11 @@ const LOGIN_COLUMNS =
 const STAFF_COLUMNS = `id,email,name,role,${LOGIN_COLUMNS}`;
 // Supabase/PostgREST column aliasing is "alias:column", not SQL's "column AS alias".
 const WORKER_COLUMNS = `id,email,name:full_name,${LOGIN_COLUMNS}`;
+// customers has no employee_number or role column, so this is LOGIN_COLUMNS minus employee_number.
+const CLIENT_LOGIN_COLUMNS =
+  "status,password_hash,reset_pin_hash,failed_login_attempts,locked_until," +
+  "activation_token_hash,activation_token_expires_at,activation_last_sent_at,reset_token_hash,reset_token_expires_at,reset_attempts,reset_locked_until";
+const CLIENT_COLUMNS = `id,email,name,${CLIENT_LOGIN_COLUMNS}`;
 
 function fromAdminRow(data: Record<string, unknown>): StaffRow {
   return {
@@ -69,6 +78,28 @@ function fromEmployeeRow(data: Record<string, unknown>): StaffRow {
   return { ...fromAdminRow(data), table: "employees", role: "worker" };
 }
 
+function fromClientRow(data: Record<string, unknown>): StaffRow {
+  return {
+    table: "customers",
+    id: data.id as string,
+    email: data.email as string,
+    name: data.name as string,
+    role: "client",
+    employeeNumber: null,
+    passwordHash: (data.password_hash as string | null) ?? null,
+    resetPinHash: (data.reset_pin_hash as string | null) ?? null,
+    failedLoginAttempts: (data.failed_login_attempts as number) ?? 0,
+    lockedUntil: (data.locked_until as string | null) ?? null,
+    activationTokenHash: (data.activation_token_hash as string | null) ?? null,
+    activationTokenExpiresAt: (data.activation_token_expires_at as string | null) ?? null,
+    activationLastSentAt: (data.activation_last_sent_at as string | null) ?? null,
+    resetTokenHash: (data.reset_token_hash as string | null) ?? null,
+    resetTokenExpiresAt: (data.reset_token_expires_at as string | null) ?? null,
+    resetAttempts: (data.reset_attempts as number) ?? 0,
+    resetLockedUntil: (data.reset_locked_until as string | null) ?? null,
+  };
+}
+
 /** Finds the owner/hr/payroll/support account for this email, auto-provisioning a real database row for
  * the ADMIN_EMAIL break-glass owner the first time they're looked up this way (so the owner gets an
  * employee number and can set a password just like everyone else) — but only once; after that the real
@@ -95,11 +126,16 @@ async function findWorkerStaff(email: string): Promise<StaffRow | null> {
   return data ? fromEmployeeRow(data) : null;
 }
 
-/** The one lookup the login/forgot-password flows need: is this email an admin account or a worker
- * account? (Client accounts are handled separately via lookupClientAccount — they don't use passwords.)
- * Admin is checked first; an email shouldn't realistically be both. */
+async function findClientStaff(email: string): Promise<StaffRow | null> {
+  const e = email.trim().toLowerCase();
+  const { data } = await db().from("customers").select(CLIENT_COLUMNS).eq("email", e).eq("status", "active").maybeSingle();
+  return data ? fromClientRow(data) : null;
+}
+
+/** The one lookup the login/forgot-password flows need: is this email an admin, worker, or client
+ * account? Checked in that order; an email shouldn't realistically be more than one. */
 export async function findStaffByEmail(email: string): Promise<StaffRow | null> {
-  return (await findAdminStaff(email)) ?? (await findWorkerStaff(email));
+  return (await findAdminStaff(email)) ?? (await findWorkerStaff(email)) ?? (await findClientStaff(email));
 }
 
 async function refetch(row: StaffRow): Promise<StaffRow> {
@@ -107,6 +143,11 @@ async function refetch(row: StaffRow): Promise<StaffRow> {
     const { data } = await db().from("admin_users").select(STAFF_COLUMNS).eq("id", row.id).single();
     if (!data) throw new Error("Staff row disappeared");
     return fromAdminRow(data);
+  }
+  if (row.table === "customers") {
+    const { data } = await db().from("customers").select(CLIENT_COLUMNS).eq("id", row.id).single();
+    if (!data) throw new Error("Staff row disappeared");
+    return fromClientRow(data);
   }
   const { data } = await db().from("employees").select(WORKER_COLUMNS).eq("id", row.id).single();
   if (!data) throw new Error("Staff row disappeared");
@@ -187,14 +228,16 @@ export async function issueActivation(row: StaffRow): Promise<{ token: string } 
   return { token };
 }
 
-/** Looks a raw activation token up across both staff tables. Null if not found or expired. */
+/** Looks a raw activation token up across all three account tables. Null if not found or expired. */
 export async function consumeActivationToken(token: string): Promise<StaffRow | null> {
   const hash = hashToken(token);
   const now = new Date().toISOString();
   const { data: a } = await db().from("admin_users").select(STAFF_COLUMNS).eq("activation_token_hash", hash).gte("activation_token_expires_at", now).maybeSingle();
   if (a) return fromAdminRow(a);
   const { data: w } = await db().from("employees").select(WORKER_COLUMNS).eq("activation_token_hash", hash).gte("activation_token_expires_at", now).maybeSingle();
-  return w ? fromEmployeeRow(w) : null;
+  if (w) return fromEmployeeRow(w);
+  const { data: c } = await db().from("customers").select(CLIENT_COLUMNS).eq("activation_token_hash", hash).gte("activation_token_expires_at", now).maybeSingle();
+  return c ? fromClientRow(c) : null;
 }
 
 export async function clearActivationToken(row: StaffRow): Promise<void> {
@@ -246,7 +289,9 @@ export async function consumeResetToken(token: string): Promise<StaffRow | null>
   const { data: a } = await db().from("admin_users").select(STAFF_COLUMNS).eq("reset_token_hash", hash).gte("reset_token_expires_at", now).maybeSingle();
   if (a) return fromAdminRow(a);
   const { data: w } = await db().from("employees").select(WORKER_COLUMNS).eq("reset_token_hash", hash).gte("reset_token_expires_at", now).maybeSingle();
-  return w ? fromEmployeeRow(w) : null;
+  if (w) return fromEmployeeRow(w);
+  const { data: c } = await db().from("customers").select(CLIENT_COLUMNS).eq("reset_token_hash", hash).gte("reset_token_expires_at", now).maybeSingle();
+  return c ? fromClientRow(c) : null;
 }
 
 export async function clearResetToken(row: StaffRow): Promise<void> {
@@ -263,6 +308,10 @@ export async function getStaffRow(table: StaffTable, id: string): Promise<StaffR
   if (table === "admin_users") {
     const { data } = await db().from("admin_users").select(STAFF_COLUMNS).eq("id", id).maybeSingle();
     return data ? fromAdminRow(data) : null;
+  }
+  if (table === "customers") {
+    const { data } = await db().from("customers").select(CLIENT_COLUMNS).eq("id", id).maybeSingle();
+    return data ? fromClientRow(data) : null;
   }
   const { data } = await db().from("employees").select(WORKER_COLUMNS).eq("id", id).maybeSingle();
   return data ? fromEmployeeRow(data) : null;
