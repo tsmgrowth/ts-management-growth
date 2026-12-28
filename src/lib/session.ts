@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
@@ -7,12 +7,14 @@ export type { AdminRole };
 export { adminRoles };
 
 // Three separate sign-ins share this file: admin accounts (owner/hr/payroll/support — they land in
-// /admin, password-based), worker accounts (any hired employee with a payroll record — they land in
-// /workspace, also password-based) and client accounts (any customer record's email — they land in
-// /portal, still the original emailed one-time code). All three sign in at the shared /login page. The
-// signed session token embeds which "kind" of session it is, and that kind is checked on every read, so
-// one kind of cookie can never be replayed as another. Each cookie is also scoped to its own path
-// (/admin, /workspace, /portal), so the browser won't even send one where another is expected.
+// /admin), worker accounts (any hired employee with a payroll record — they land in /workspace) and
+// client accounts (any customer record's email — they land in /portal). All three are password-based
+// (plus Face ID/Touch ID or a 6-digit PIN as quick re-entry on a trusted device) and all three sign in at
+// the shared /login page. Email is used only to deliver an activation link or a password-reset link —
+// never a routine login code. The signed session token embeds which "kind" of session it is, and that
+// kind is checked on every read, so one kind of cookie can never be replayed as another. Each cookie is
+// also scoped to its own path (/admin, /workspace, /portal), so the browser won't even send one where
+// another is expected.
 const ADMIN_COOKIE = "tsmg_admin";
 const WORKER_COOKIE = "tsmg_worker";
 const CLIENT_COOKIE = "tsmg_client";
@@ -49,15 +51,11 @@ function verify(kind: SessionKind, token: string | undefined, now = Date.now()):
 
 export const adminEmail = () => (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 
-export const hashCode = (email: string, code: string) => mac(`code:${email}:${code}`);
-export const sameHash = same;
-export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
 export const newToken = () => randomBytes(32).toString("base64url");
 // Activation links and password-reset links carry a high-entropy random token (newToken(), 256 bits of
-// randomness). Unlike a password or a PIN, there's nothing realistic to brute-force here, so — same as
-// hashCode() above for one-time login codes — a plain keyed HMAC is the right (and queryable-by-value)
-// way to store these, rather than the slow, salted scrypt hashing in password.ts that passwords and PINs
-// need.
+// randomness). Unlike a password or a PIN, there's nothing realistic to brute-force here, so a plain
+// keyed HMAC is the right (and queryable-by-value) way to store these, rather than the slow, salted
+// scrypt hashing in password.ts that passwords and PINs need.
 export const hashToken = (token: string) => mac(`reset-token:${token}`);
 
 export type AdminAccount = { email: string; name: string; role: AdminRole; fromEnv: boolean; employeeNumber: string | null };
@@ -91,14 +89,13 @@ export async function lookupWorkerAccount(email: string): Promise<WorkerAccount 
   return { email: (data.email as string).toLowerCase(), name: data.full_name as string, employeeId: data.id as string, employeeNumber: (data.employee_number as string | null) ?? null };
 }
 
-/** Looks up whether `email` belongs to a known customer record — that's the whole client account system
- * for now: anyone already in the customers table can sign in and see their own invoices and submissions.
- * There's no separate invite step and no password; access is the same emailed one-time code as admin
- * sign-in. */
+/** Looks up whether `email` belongs to a known, active customer record — anyone already in the customers
+ * table can sign in (password + Face ID/Touch ID/PIN, same as staff) and see their own invoices and
+ * submissions. Requires status "active" so a disabled client account can't keep using a stale session. */
 export async function lookupClientAccount(email: string): Promise<ClientAccount | null> {
   const e = email.trim().toLowerCase();
   if (!e) return null;
-  const { data } = await db().from("customers").select("id,name,email").eq("email", e).limit(1).maybeSingle();
+  const { data } = await db().from("customers").select("id,name,email").eq("email", e).eq("status", "active").limit(1).maybeSingle();
   if (!data) return null;
   return { email: (data.email as string).toLowerCase(), name: data.name as string, customerId: data.id as string };
 }

@@ -5,7 +5,7 @@ import { sendMail } from "@/lib/mail";
 import { passwordChangedEmail } from "@/lib/account-email";
 import { isStrongPassword, isValidPin } from "@/lib/password";
 import { revalidatePath } from "next/cache";
-import { getAdmin, getWorker } from "@/lib/session";
+import { getAdmin, getClient, getWorker } from "@/lib/session";
 import { findStaffByEmail, setPassword, setResetPin, verifyPassword } from "@/lib/staff";
 import { removeCredential } from "@/lib/webauthn";
 
@@ -16,6 +16,8 @@ async function currentEmail(): Promise<string> {
   if (admin) return admin;
   const worker = await getWorker();
   if (worker) return worker.email;
+  const client = await getClient();
+  if (client) return client.email;
   redirect("/login");
 }
 

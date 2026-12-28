@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { sendMail } from "@/lib/mail";
 import { passwordChangedEmail } from "@/lib/account-email";
 import { isStrongPassword, isValidPin } from "@/lib/password";
-import { startSession, startWorkerSession } from "@/lib/session";
+import { startClientSession, startSession, startWorkerSession } from "@/lib/session";
 import { clearActivationToken, consumeActivationToken, setPassword, setResetPin } from "@/lib/staff";
 import { trustThisDevice } from "@/lib/quick-unlock";
 
@@ -34,6 +34,9 @@ export async function activate(_prev: ActivateState, fd: FormData): Promise<Acti
   if (row.table === "admin_users") {
     await startSession(row.email);
     redirect("/admin");
+  } else if (row.table === "customers") {
+    await startClientSession(row.email);
+    redirect("/portal");
   } else {
     await startWorkerSession(row.email);
     redirect("/workspace");

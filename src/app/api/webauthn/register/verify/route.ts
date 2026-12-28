@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { RegistrationResponseJSON } from "@simplewebauthn/server";
-import { getAdminContext, getWorker } from "@/lib/session";
+import { getAdminContext, getClient, getWorker } from "@/lib/session";
 import { findStaffByEmail } from "@/lib/staff";
 import { finishRegistration } from "@/lib/webauthn";
 
@@ -8,7 +8,8 @@ import { finishRegistration } from "@/lib/webauthn";
 export async function POST(req: Request) {
   const admin = await getAdminContext();
   const worker = admin ? null : await getWorker();
-  const email = admin?.email ?? worker?.email;
+  const client = admin || worker ? null : await getClient();
+  const email = admin?.email ?? worker?.email ?? client?.email;
   if (!email) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
 
   const staff = await findStaffByEmail(email);

@@ -34,18 +34,8 @@ export function LoginForm() {
         </>
       )}
 
-      {state.step === "code" && (
-        <>
-          <input type="hidden" name="email" value={state.email} />
-          <div>
-            <label htmlFor="code" className={labelCls}>6-digit code</label>
-            <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required className={inputCls} />
-          </div>
-        </>
-      )}
-
       <button type="submit" disabled={pending} className="btn btn-primary w-full">
-        {pending ? "Working..." : state.step === "email" ? "Continue" : state.step === "password" ? "Sign in" : "Sign in"}
+        {pending ? "Working..." : state.step === "email" ? "Continue" : "Sign in"}
       </button>
     </form>
   );
